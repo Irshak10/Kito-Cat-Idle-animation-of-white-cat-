@@ -8,13 +8,20 @@
         </Style>
     </UserControl.Resources>
     <Grid>
-        <Image x:Name="Tail" />
-        <Image x:Name="Body" />
-        <Image x:Name="Head">
+        <Grid x:Name="Sitting">
+            <Image x:Name="Tail" />
+            <Image x:Name="Body" />
+            <Image x:Name="Head">
+                <Image.RenderTransform>
+                    <TranslateTransform x:Name="HeadOffset" />
+                </Image.RenderTransform>
+            </Image>
+            <Image x:Name="Hearts" />
+        </Grid>
+        <Image x:Name="Whole" Visibility="Hidden" RenderTransformOrigin="0.5,0.5">
             <Image.RenderTransform>
-                <TranslateTransform x:Name="HeadOffset" />
+                <ScaleTransform x:Name="Direction" />
             </Image.RenderTransform>
         </Image>
-        <Image x:Name="Roll" Visibility="Hidden" />
     </Grid>
 </UserControl>

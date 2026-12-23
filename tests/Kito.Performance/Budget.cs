@@ -11,7 +11,9 @@ internal static class Budget
     public static readonly IReadOnlyDictionary<string, double> CpuPercent = new Dictionary<string, double>
     {
         ["hidden"] = 0.5,
+        ["sleep"] = 0.5,
         ["idle"] = 1,
         ["roll"] = 3,
+        ["walk"] = 3,
     };
 }

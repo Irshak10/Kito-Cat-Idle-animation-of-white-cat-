@@ -15,6 +15,44 @@ internal static class NativeMethods
     private const int DisplayChangeMessage = 0x007E;
     private const int DpiChangedMessage = 0x02E0;
     private const nint WorkAreaSetting = 0x002F;
+    private const ushort GenericDesktopUsagePage = 0x01;
+    private const ushort KeyboardUsage = 0x06;
+    private const uint ReceiveInBackground = 0x00000100;
+
+    /// <summary>WM_INPUT: Windows sends it for every key that goes down or up.</summary>
+    public const int KeyEventMessage = 0x00FF;
+
+    /// <summary>
+    /// Asks Windows to announce key events, also while other applications are active. Unlike a keyboard hook,
+    /// this cannot delay typing. The announcement itself does not say which key was used.
+    /// </summary>
+    public static void ListenForKeyEvents(nint window)
+    {
+        RawInputDevice[] keyboard =
+        [
+            new() { UsagePage = GenericDesktopUsagePage, Usage = KeyboardUsage, Flags = ReceiveInBackground, Target = window },
+        ];
+        if (!RegisterRawInputDevices(keyboard, 1, (uint)Marshal.SizeOf<RawInputDevice>()))
+        {
+            throw new Win32Exception();
+        }
+    }
+
+    public static TimeSpan GetTimeSinceInput()
+    {
+        var info = new LastInputInfo { Size = (uint)Marshal.SizeOf<LastInputInfo>() };
+        if (!GetLastInputInfo(ref info))
+        {
+            throw new Win32Exception("The time of the last input is not available.");
+        }
+
+        // Unsigned subtraction stays correct when the millisecond counter wraps around after 49 days.
+        return TimeSpan.FromMilliseconds(unchecked((uint)Environment.TickCount - info.Time));
+    }
+
+    /// <summary>The cursor in physical pixels, or null while it is unavailable, such as on the lock screen.</summary>
+    public static Position? GetCursorPosition() =>
+        GetCursorPos(out var point) ? new Position(point.X, point.Y) : null;
 
     /// <summary>Keeps the window out of Alt+Tab and stops clicks from giving it the keyboard focus.</summary>
     public static void MakeToolWindowWithoutFocus(nint window)
@@ -58,6 +96,41 @@ internal static class NativeMethods
     [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetMonitorInfo(nint monitor, ref MonitorInfo info);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool RegisterRawInputDevices(RawInputDevice[] devices, uint count, uint size);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetLastInputInfo(ref LastInputInfo info);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetCursorPos(out CursorPoint point);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RawInputDevice
+    {
+        public ushort UsagePage;
+        public ushort Usage;
+        public uint Flags;
+        public nint Target;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct LastInputInfo
+    {
+        public uint Size;
+        public uint Time;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct CursorPoint
+    {
+        public int X;
+        public int Y;
+    }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct Rect

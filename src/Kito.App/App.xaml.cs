@@ -7,7 +7,7 @@ public partial class App : Application
     private Mutex? _singleInstance;
     private KitoMenu? _menu;
 
-    protected override async void OnStartup(StartupEventArgs e)
+    protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
@@ -20,15 +20,10 @@ public partial class App : Application
             return;
         }
 
-        var window = new KitoWindow();
+        var window = new KitoWindow(scenario);
         _menu = new KitoMenu(window);
         window.MouseRightButtonUp += (_, _) => _menu.Open();
         window.Show();
-
-        if (scenario is { } name)
-        {
-            await window.HoldAsync(name);
-        }
     }
 
     protected override void OnExit(ExitEventArgs e)

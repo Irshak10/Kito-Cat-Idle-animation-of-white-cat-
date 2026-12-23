@@ -6,4 +6,6 @@ internal enum Scenario
     Idle,
     Hidden,
     Roll,
+    Walk,
+    Sleep,
 }

@@ -1,69 +1,46 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
-using System.Windows.Threading;
 using Kito.Core;
 
 namespace Kito.App;
 
-/// <summary>Draws Kito's current pose. The timer runs only while she is visible.</summary>
+/// <summary>Draws Kito's current pose.</summary>
 public partial class KitoView : UserControl
 {
+    private const int GridSize = 40;
+
     private readonly BitmapSource[] _tail = Sprite.Load("Tail");
     private readonly BitmapSource[] _body = Sprite.Load("Body");
     private readonly BitmapSource[] _head = Sprite.Load("Head");
-    private readonly BitmapSource[] _roll = Sprite.Load("Roll");
-    private readonly IdleAnimator _animator = new(Random.Shared);
-    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1.0 / IdleAnimator.TicksPerSecond) };
+    private readonly BitmapSource[] _hearts = Sprite.Load("Hearts");
+    private readonly Dictionary<Clip, BitmapSource[]> _clips =
+        Enum.GetValues<Clip>().ToDictionary(clip => clip, clip => Sprite.Load(clip.ToString()));
 
     public KitoView()
     {
         InitializeComponent();
-        Show(_animator.Advance());
-
-        _timer.Tick += (_, _) => OnTick();
-        IsVisibleChanged += (_, _) => _timer.IsEnabled = IsVisible;
+        Show(new Pose());
     }
 
-    /// <summary>Used by the performance tests to measure continuous movement.</summary>
-    public bool RollsNonstop { get; set; }
-
-    public void StopRolling()
+    public void Show(Pose pose)
     {
-        if (_animator.IsRolling)
+        if (pose.Whole is { } whole)
         {
-            _animator.StopRolling();
-            Show(_animator.Advance());
-        }
-    }
-
-    private void OnTick()
-    {
-        if (RollsNonstop && !_animator.IsRolling)
-        {
-            _animator.StartRolling();
-        }
-
-        Show(_animator.Advance());
-    }
-
-    private void Show(Pose pose)
-    {
-        var sitting = pose.Roll is null ? Visibility.Visible : Visibility.Hidden;
-        Tail.Visibility = sitting;
-        Body.Visibility = sitting;
-        Head.Visibility = sitting;
-        Roll.Visibility = pose.Roll is null ? Visibility.Hidden : Visibility.Visible;
-
-        if (pose.Roll is { } roll)
-        {
-            Roll.Source = _roll[roll];
+            Whole.Source = _clips[whole.Clip][whole.Frame];
+            Direction.ScaleX = whole.FacesLeft ? -1 : 1;
+            Whole.Visibility = Visibility.Visible;
+            Sitting.Visibility = Visibility.Hidden;
             return;
         }
 
-        Tail.Source = _tail[pose.Tail];
-        Body.Source = _body[pose.Body];
+        Tail.Source = pose.Tail is { } tail ? _tail[tail] : null;
+        Body.Source = _body[(int)pose.Body];
         Head.Source = _head[(int)pose.Head];
-        HeadOffset.Y = pose.HeadDrop * ActualHeight / _head[0].PixelHeight;
+        Hearts.Source = pose.Hearts is { } hearts ? _hearts[hearts] : null;
+        HeadOffset.X = pose.HeadShift * ActualWidth / GridSize;
+        HeadOffset.Y = pose.HeadDrop * ActualHeight / GridSize;
+        Sitting.Visibility = Visibility.Visible;
+        Whole.Visibility = Visibility.Hidden;
     }
 }
