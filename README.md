@@ -11,6 +11,20 @@ A lightweight Windows desktop pet: a white pixel art cat who lives on your scree
 
 ```powershell
 dotnet build -c Release
-dotnet test -c Release
-dotnet run --project src/Kito.App
+dotnet test tests/Kito.Core.Tests
+dotnet run --project src/Kito.App -c Release
+```
+
+## Performance tests
+
+These start the real app in several situations at once and fail if a limit in AGENTS.md is exceeded. Several copies of Kito appear on the taskbar for about 1.5 minutes.
+
+```powershell
+dotnet test tests/Kito.Performance -c Release --logger "console;verbosity=detailed"
+```
+
+The memory test takes over an hour and runs only on request:
+
+```powershell
+$env:KITO_LONG_RUN = 1; dotnet test tests/Kito.Performance -c Release --filter LongRunTests; $env:KITO_LONG_RUN = $null
 ```

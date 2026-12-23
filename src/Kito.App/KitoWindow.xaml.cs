@@ -27,6 +27,22 @@ public partial class KitoWindow : Window
 
     public nint Handle { get; private set; }
 
+    /// <summary>Keeps Kito in one situation, for the performance tests.</summary>
+    internal async Task HoldAsync(Scenario scenario)
+    {
+        switch (scenario)
+        {
+            case Scenario.Hidden:
+                // Stay visible long enough for the tests to measure the start time.
+                await Task.Delay(TimeSpan.FromSeconds(1));
+                Hide();
+                break;
+            case Scenario.Roll:
+                Kito.RollsNonstop = true;
+                break;
+        }
+    }
+
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);

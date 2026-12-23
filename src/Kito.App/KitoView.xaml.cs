@@ -21,9 +21,12 @@ public partial class KitoView : UserControl
         InitializeComponent();
         Show(_animator.Advance());
 
-        _timer.Tick += (_, _) => Show(_animator.Advance());
+        _timer.Tick += (_, _) => OnTick();
         IsVisibleChanged += (_, _) => _timer.IsEnabled = IsVisible;
     }
+
+    /// <summary>Used by the performance tests to measure continuous movement.</summary>
+    public bool RollsNonstop { get; set; }
 
     public void StopRolling()
     {
@@ -32,6 +35,16 @@ public partial class KitoView : UserControl
             _animator.StopRolling();
             Show(_animator.Advance());
         }
+    }
+
+    private void OnTick()
+    {
+        if (RollsNonstop && !_animator.IsRolling)
+        {
+            _animator.StartRolling();
+        }
+
+        Show(_animator.Advance());
     }
 
     private void Show(Pose pose)

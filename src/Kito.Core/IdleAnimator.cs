@@ -55,12 +55,17 @@ public sealed class IdleAnimator
 
         if (--_untilRoll <= 0)
         {
-            _headFrames.Clear();
-            _rollStep = 0;
+            StartRolling();
         }
 
         var (body, headDrop) = Breathe();
         return new Pose(SwayTail(), body, MoveHead(), headDrop);
+    }
+
+    public void StartRolling()
+    {
+        _headFrames.Clear();
+        _rollStep = 0;
     }
 
     public void StopRolling()

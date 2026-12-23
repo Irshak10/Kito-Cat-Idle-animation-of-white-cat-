@@ -110,7 +110,9 @@ Measured on the Release build, after a 30-second warm-up, over 60 seconds per sc
 | Start to visible | 3 seconds or less |
 | Installer size | 100 MB or less |
 
-- `Kito.Performance` launches the real app, holds it in each scenario through a test-only `--scenario <name>` argument, samples the process, prints a results table and fails if a budget is exceeded.
+- `Kito.Performance` starts one copy of the real app per scenario through the test-only `--scenario <name>` argument, measures them side by side, prints a results table and fails if a budget is exceeded. Commands are in `README.md`.
+- Current scenarios: `hidden`, `idle`, `roll`. When a phase adds a new kind of movement or activity (walking, sleeping), add its scenario and budget.
+- Animation rate is limited in code (10 frames per second for sprites, 30 for falling), not measured. Installer size is checked in phase 7.
 - The 1-hour memory test runs separately, before a release.
 - Also check GPU use in Task Manager before a release and record it with the results.
 
