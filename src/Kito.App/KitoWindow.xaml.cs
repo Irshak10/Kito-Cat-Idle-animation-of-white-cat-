@@ -44,6 +44,7 @@ public partial class KitoWindow : Window
         if (CaptureMouse())
         {
             StopFalling();
+            Kito.StopRolling();
             _grabPoint = e.GetPosition(this);
         }
     }

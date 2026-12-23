@@ -5,7 +5,7 @@ A lightweight Windows desktop pet: Kito, the user's real white cat, lives on the
 ## Business Requirements
 
 ### Kito on screen
-- Kito appears as a cute 2D cartoon cat with no window frame or background.
+- Kito appears as a cute pixel art cat with no window frame or background. Her default size is 80 x 80 (at 100% display scaling).
 - She walks along the top edge of the taskbar, stopping at random to sit, look around or groom.
 - The user can drag her anywhere. When released, she falls back to the taskbar and continues.
 - She never steals keyboard focus, and clicks on the transparent area around her reach the app underneath.
@@ -16,6 +16,7 @@ A lightweight Windows desktop pet: Kito, the user's real white cat, lives on the
 |---|---|---|
 | Idle | Nothing else is happening | Sit, breathe, blink, flick tail, groom |
 | Walk | Random interval | Walk left or right, turn at screen edges |
+| Roll | Random, now and then while idle | Her signature habit: lies down on a small patch of sand and rolls from side to side, scratching her sides |
 | Petted | Click on Kito | Happy face, purr, small hearts |
 | Dragged | Mouse drag | Dangles, then falls and lands |
 | Curious | Cursor moves near her | Eyes and head follow the cursor |
@@ -28,7 +29,7 @@ A lightweight Windows desktop pet: Kito, the user's real white cat, lives on the
 | Play | User chooses Play | Plays with a yarn ball |
 | Reminder | Break or water reminder is due | Holds up a speech bubble with the message |
 
-When several triggers apply, the higher one wins: Dragged > Petted > Eat / Play > Reminder > Welcome back > Sleep > Hungry > Typing > Chase > Curious > Walk > Idle.
+When several triggers apply, the higher one wins: Dragged > Petted > Eat / Play > Reminder > Welcome back > Sleep > Hungry > Typing > Chase > Curious > Walk / Roll > Idle.
 
 At night, she wakes when the user interacts with her and goes back to sleep after 1 minute without interaction. Reminders still work at night.
 
@@ -83,7 +84,8 @@ assets/photos/          Reference photos of Kito, supplied by the user. Not ship
 
 ### Key design decisions
 - **Behaviour:** one state machine in `Kito.Core` receives inputs (time, cursor, typing activity, idle time, user actions) and outputs the current state. Time and randomness are injected so tests are repeatable.
-- **Artwork:** Kito is a vector puppet in XAML with separate head, eyes, ears, body, legs and tail. States animate these parts; there are no image sequences.
+- **Artwork:** pixel art on a 40 x 40 grid, shown at 2x with nearest-neighbor scaling (user decision: smooth pixel art, not vector or 3D). Text files in `src/Kito.App/Sprites/` hold the frames, one character per pixel; `Sprite.cs` lists the characters. Pixels must stay sharp and even: every size option and display scaling must use a whole number of screen pixels per sprite pixel.
+- **Lifelike movement:** when she sits, tail, body and head are separate layers with independent, irregular timing (`IdleAnimator`). Other actions, such as rolling, use full-body frames. Animation runs at 10 frames per second and stops while she is hidden. Every new action must move smoothly, without skipping frames.
 - **Window:** a small transparent, borderless window just large enough for Kito and her bubble. Move this window; never use a full-screen transparent overlay, which is expensive to draw. Use `WS_EX_NOACTIVATE` and `WS_EX_TOOLWINDOW` so she takes no focus and stays out of Alt+Tab.
 - **Always on top:** WPF `Topmost`. It cannot cover exclusive full-screen games; that is accepted.
 - **Typing detection:** Raw Input in the background, discarding the key code immediately. Do not use a global keyboard hook, because it can delay input for the whole system.
@@ -124,6 +126,8 @@ Kito's colors are taken from her photos: pure white fur without markings, yellow
 | Inner ears, nose, paw pads | `#F5B5B8` |
 | Eyes | `#B9C25A` |
 | Pupils, main text | `#2B2D38` |
+| Sand | `#E8CF9C` |
+| Sand grains | `#C9A66B` |
 | Accent: hearts, buttons, yarn | `#E8788A` |
 | Bubble and settings background | `#FFF9F5` |
 
@@ -142,18 +146,17 @@ Work through the phases in order. At the end of each one, run the tests, show th
    *Done when:* it reports all short-run measures and phase 2 is within budget.
 4. **Behaviour.** State machine, walking, mouse, typing and inactivity reactions, using the placeholder art.
    *Done when:* every trigger and priority rule has a unit test and works on screen.
-5. **Real Kito.** Needs the user's photos. Draw the final character, get the user's approval on a still picture, then build all animations.
+5. **Real Kito.** Refine the pixel art character with the user's photos, get the user's approval on a still picture, then draw all animation frames.
    *Done when:* the user agrees it looks like Kito and every animation in the table is present.
 6. **Care, reminders and settings.** Needs, feeding, playing, reminders, settings window, saved data.
    *Done when:* everything survives a restart and is unit tested where it is logic.
 7. **Installer and release check.** Build `KitoSetup.exe`; run every performance test, including the 1-hour run.
    *Done when:* install, run and uninstall work on a clean Windows account and all budgets pass.
 
-If photos are not available when phase 5 starts, do phase 6 first.
-
-### Needed from the user
+### Kito facts from the user
 - Photos of Kito: received (`assets/photos/`). They are private: never commit them, because the repository is public.
-- Anything special about her: favorite toy, funny habits. Her photos show a black and orange harness; ask whether to draw it.
+- She loves lying on the ground, especially on sand, and rolling from side to side as if scratching her sides.
+- She wears no harness or collar in the app.
 
 ### Known limitation
 - The app will be shared with other people, but the installer will not be code-signed (user decision). Windows SmartScreen may show a warning; explain in `README.md` how to continue past it.

@@ -6,4 +6,6 @@
     <SolidColorBrush x:Key="Pink" Color="#F5B5B8" />
     <SolidColorBrush x:Key="Eyes" Color="#B9C25A" />
     <SolidColorBrush x:Key="Dark" Color="#2B2D38" />
+    <SolidColorBrush x:Key="Sand" Color="#E8CF9C" />
+    <SolidColorBrush x:Key="SandGrain" Color="#C9A66B" />
 </ResourceDictionary>

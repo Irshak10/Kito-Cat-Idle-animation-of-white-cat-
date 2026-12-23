@@ -1,6 +1,6 @@
 # Kito
 
-A lightweight Windows desktop pet: a white cartoon cat who lives on your screen. Requirements and plan are in [AGENTS.md](AGENTS.md).
+A lightweight Windows desktop pet: a white pixel art cat who lives on your screen. Requirements and plan are in [AGENTS.md](AGENTS.md).
 
 ## Requirements
 

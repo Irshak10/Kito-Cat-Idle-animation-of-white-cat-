@@ -19,6 +19,7 @@
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
     <Resource Include="Kito.ico" />
+    <Resource Include="Sprites\*.txt" />
   </ItemGroup>
 
 </Project>
