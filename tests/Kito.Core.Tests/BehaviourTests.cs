@@ -14,11 +14,11 @@ public class BehaviourTests
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
-    public void WalksAndRollsNowAndThenByHerself(int seed)
+    public void WalksRollsAndGroomsNowAndThenByHerself(int seed)
     {
         var states = new World(seed).Run(180).Select(step => step.State).ToHashSet();
 
-        Assert.Equal([KitoState.Idle, KitoState.Roll, KitoState.Walk], states.Order());
+        Assert.Equal([KitoState.Idle, KitoState.Groom, KitoState.Roll, KitoState.Walk], states.Order());
     }
 
     [Fact]

@@ -3,26 +3,26 @@
 const fs = require('fs'), path_ = require('path'), out = path_.join(__dirname, '../src/Kito.App/Sprites'), N = 40;
 // Left half of the sitting cat, 16 pixels wide; it is mirrored to make the right half.
 const half = `
-................
 ..OO............
-..OWOO..........
-..OWWWO.........
-..OWPWWO...OOOOO
-..OWPPWWOOOWWWWW
-..OWPPPWWWWWWWWW
-..OWPPWWWWWWWWWW
+..OWO...........
+..OWWOO.........
+..OWPPWO........
+..OWPPPWOO.OOOOO
+..OWPPPPWWOWWWWW
+..OWPPPPWWWWWWWW
+..OWWPPWWWWWWWWW
 ..OWWWWWWWWWWWWW
 .OWWWWWWWWWWWWWW
 .OWWWWWWWWWWWWWW
-OWWWWWOOOWWWWWWW
-OWWWWOEDEOWWWWWW
-OWWWOEDDDEOWWWWW
-OWWWOEDDDEOWWWWW
-OWWWOEDDDEOWWWWW
-OWWWWOEDEOWWWWPP
-.OWWWWOOOWWWWWWP
-.OWPPWWWWWWWOWWO
-..OWWWWWWWWWWOOW
+OWWWWWWWWWWWWWWW
+OWWWWWWWWWWWWWWW
+OWWWWWWWWWWWWWWW
+OWWWWWWWWWWWWWWW
+OWWWWWWWWWWWWWWW
+OHHHHWWWWWWWWWRR
+.OWWWWWWWWWWWWWR
+.OWWWWWWWWWWOWWO
+..OHHHWWWWWWWOOW
 ...OOWWWWWWWWWWW
 .....OOWWWWWWWWW
 .......OOOOOOOOO
@@ -49,28 +49,29 @@ const shade = g => { for (const r of g) { const e = r.lastIndexOf('O'); if (e > 
 const rows = (from, list) => { const g = blank(); list.forEach((r, i) => g[from + i + 1] = mirror(r)); return shade(g); };
 
 // ---- head
-const eye = { open: ['.WOOOW.', 'WOEDEOW', 'OEDDDEO', 'OEDDDEO', 'OEDDDEO', 'WOEDEOW', 'WWOOOWW'],
-  left: ['.WOOOW.', 'WODEEOW', 'ODDDEEO', 'ODDDEEO', 'ODDDEEO', 'WODEEOW', 'WWOOOWW'],
-  right: ['.WOOOW.', 'WOEEDOW', 'OEEDDDO', 'OEEDDDO', 'OEEDDDO', 'WOEEDOW', 'WWOOOWW'],
-  half: ['WWWWWWW', 'WWWWWWW', 'WOOOOOW', 'OEDDDEO', 'OEDDDEO', 'WOEDEOW', 'WWOOOWW'],
-  up: ['.WOOOW.', 'WODDDOW', 'OEDDDEO', 'OEDDDEO', 'OEEEEEO', 'WOEEEOW', 'WWOOOWW'],
-  upLeft: ['.WOOOW.', 'WODDEOW', 'ODDDEEO', 'ODDDEEO', 'OEEEEEO', 'WOEEEOW', 'WWOOOWW'],
-  upRight: ['.WOOOW.', 'WOEDDOW', 'OEEDDDO', 'OEEDDDO', 'OEEEEEO', 'WOEEEOW', 'WWOOOWW'],
-  down: ['.WWWWW.', 'WWOOOWW', 'WOEEEOW', 'OEDDDEO', 'OEDDDEO', 'WODDDOW', 'WWOOOWW'],
-  happy: ['WWWWWWW', 'WWWWWWW', 'WWOOOWW', 'WOWWWOW', 'OWWWWWO', 'WWWWWWW', 'WWWWWWW'],
-  wide: ['.OOOOO.', 'OEDDDEO', 'ODDDDDO', 'ODDDDDO', 'ODDDDDO', 'OEDDDEO', 'WOOOOOW'],
-  closed: ['WWWWWWW', 'WWWWWWW', 'WWWWWWW', 'OWWWWWO', 'WOOOOOW', 'WWWWWWW', 'WWWWWWW'] };
+const eye = {
+  open: ['', '..OOO..', '.OLWEO.', '.OEDEO.', '.OEDEO.', '..OOO..', ''],
+  left: ['', '..OOO..', '.OWLEO.', '.ODEEO.', '.ODEEO.', '..OOO..', ''],
+  right: ['', '..OOO..', '.OLEWO.', '.OEEDO.', '.OEEDO.', '..OOO..', ''],
+  half: ['', '', '', '..OOO..', '.OEDEO.', '..OOO..', ''],
+  up: ['', '..OOO..', '.OLWEO.', '.OEDEO.', '.OEEEO.', '..OOO..', ''],
+  upLeft: ['', '..OOO..', '.OWLEO.', '.ODEEO.', '.OEEEO.', '..OOO..', ''],
+  upRight: ['', '..OOO..', '.OLEWO.', '.OEEDO.', '.OEEEO.', '..OOO..', ''],
+  down: ['', '', '..OOO..', '.OLEEO.', '.OEDEO.', '.OEDEO.', '..OOO..'],
+  happy: ['', '', '', '..OOO..', '.O...O.', '', ''],
+  wide: ['..OOO..', '.OLDEO.', 'OLWDDEO', 'OEDDDEO', 'OEDDDEO', '.OEDEO.', '..OOO..'],
+  closed: ['', '', '', '.O...O.', '..OOO..', '', ''] };
 function head(kind, twitch) {
-  const h = half.slice(0, 23); 
-  const g = rows(0, h);
-  for (const x0 of [4, 21]) eye[kind].forEach((r, i) => [...r].forEach((c, j) => { if (c !== '.') g[12 + i][x0 + j] = c; }));
-  if (kind !== 'closed' && kind !== 'happy') for (const x0 of [4, 21]) { const y = kind === 'half' || kind === 'down' ? 15 : 14; const x = g[y].indexOf('D', x0); g[y][x] = 'W'; }
-  if (twitch) ['................', '................', '.OOO............', '.OWWOOO.........', '..OPPWWO...OOOOO'].forEach((r, i) => [...r].slice(0, 9).forEach((c, j) => g[1 + i][j] = c));
+  const g = rows(0, half.slice(0, 23));
+  for (const x0 of [5, 20]) eye[kind].forEach((r, i) => [...r].forEach((c, j) => { if (c !== '.') g[12 + i][x0 + j] = c; }));
+  if (twitch) ['.........', '.........', '.OOO.....', '.OWWOOO..', '..OPPPWOO'].forEach((r, i) => [...r].forEach((c, j) => g[1 + i][j] = c));
   return g;
 }
-const yawn = () => { const g = head('closed'); for (const [y, row] of ['WWOOOOWW', 'WOPPPPOW', 'WOPPPPOW', 'WWOOOOWW'].entries()) [...row].forEach((c, x) => g[18 + y][12 + x] = c); return g; };
+const mouth = (g, list) => { for (const [y, row] of list.entries()) [...row].forEach((c, x) => { if (c !== '.') g[18 + y][12 + x] = c; }); return g; };
+const yawn = () => mouth(head('closed'), ['WWOOOOWW', 'WORRRROW', 'WORRRROW', 'WWOOOOWW']);
+const licking = () => mouth(head('closed'), ['........', '........', '..ORRO..', '...RR...']);
 save('Head', [head('open'), head('half'), head('closed'), head('open', true), head('left'), head('right'),
-  head('up'), head('upLeft'), head('upRight'), head('down'), head('happy'), head('wide'), yawn()]);
+  head('up'), head('upLeft'), head('upRight'), head('down'), head('happy'), head('wide'), yawn(), licking()]);
 
 // ---- body: resting, and with the chest full of air
 const neck = ['.......OWWWWWWWW', '.......OWWWWWWWW', '.......OWWWWWWWW'];
@@ -78,9 +79,13 @@ const body = [...neck, ...half.slice(23)];
 const wide = body.map((r, i) => i >= 5 && i <= 14 ? r.slice(1, r.indexOf('O') + 1) + 'W' + r.slice(r.indexOf('O') + 1) : r);
 
 // A front paw lifted for typing: side 0 is the left one, 1 the right one.
-function pawUp(side) {
+function withoutPaw(side) {
   const g = rows(20, body), x = side ? 16 : 9;
   for (let y = 36; y < 39; y++) for (let i = 0; i < 7; i++) g[y][x + i] = 'W';
+  return g;
+}
+function pawUp(side) {
+  const g = withoutPaw(side), x = side ? 16 : 9;
   ['.OOOOO.', 'OWWWWWO', 'OWPPPWO', 'OWWWWWO', '.OOOOO.'].forEach((r, y) => [...r].forEach((c, i) => { if (c !== '.') g[31 + y][x + i] = c; }));
   return g;
 }
@@ -121,10 +126,9 @@ function roll(phi, n) {
   const ear = (side, k, base) => (x, y) => { const [u, v] = local(x, y), h = (-v - base) / (11 - base - k); return h >= 0 && h <= 1 && u * side >= 1.8 + k + 3.2 * h && u * side <= 9 - k - 1.6 * h; };
   for (const e of [-1, 1]) { blob(g, ear(e, 0, 2)); blob(g, ear(e, 1.3, 4.5), 'P', null); }
   blob(g, (x, y) => { const [u, v] = local(x, y); return (u / 9.2) ** 2 + (v / 7.4) ** 2 <= 1; });
-  const put = (u, v, col) => { const [x, y] = at(u, v); if (g[y]?.[x] && g[y][x] !== '.') g[y][x] = col; };
   const px = (u, v, list) => { const [x, y] = at(u, v); for (const [i, j, col] of list) g[y + j][x + i] = col; };
-  for (const e of [-1, 1]) { px(e * 4.3, -.5, [[-1, 0, 'O'], [0, -1, 'O'], [1, 0, 'O']]); put(e * 6.3, 2.4, 'P'); }
-  px(0, 1.6, [[0, 0, 'P'], [-1, 0, 'P'], [-2, 1, 'O'], [-1, 2, 'O'], [0, 1, 'O'], [1, 2, 'O'], [2, 1, 'O']]);
+  for (const e of [-1, 1]) { px(e * 4.3, -.5, [[-1, 0, 'O'], [0, -1, 'O'], [1, 0, 'O']]); }
+  px(0, 1.6, [[0, 0, 'R'], [-1, 0, 'R'], [-2, 1, 'O'], [-1, 2, 'O'], [0, 1, 'O'], [1, 2, 'O'], [2, 1, 'O']]);
   for (const [x, y] of [[[2, 36], [36, 35]], [[1, 35], [38, 33]], [[3, 36], [35, 36]]][n % 3]) if (g[y][x] === '.') g[y][x] = 'M';
   return g;
 }
@@ -139,7 +143,15 @@ function hang(sway) {
   blob(g, (x, y) => y > 18 && path([[15.5, 20], [15.5 + sway * .7, 30]], 7)(x, y));
   return g;
 }
-save('Body', [rows(20, body), rows(20, wide), pawUp(0), pawUp(1), hang(-1), hang(0), hang(1)]);
+save('Body', [rows(20, body), rows(20, wide), pawUp(0), pawUp(1), hang(-1), hang(0), hang(1), withoutPaw(0)]);
+
+// ---- the paw she washes with, drawn over the head: rising, at the mouth (two heights), over the cheek, the eye and the ear
+save('Paw', [[11, 28], [13, 25], [14, 23], [10, 20], [8, 15.5], [7, 11.5]].map(([x, y]) => { const g = blank();
+  const arm = path([[9.5, 33], [(9.5 + x) / 2 - 1.5, (33 + y) / 2], [x, y]], 2.6), toes = ellipse(x, y, 3.4, 3.1);
+  blob(g, (a, b) => arm(a, b) || toes(a, b));
+  // Open the shoulder end, so the arm grows out of the body.
+  for (let yy = 34; yy < 37; yy++) for (let xx = 6; xx < 14; xx++) g[yy][xx] = '.';
+  return g; }))
 
 // ---- hearts that rise next to her head while she is happy
 const heart = ['.O.O.', 'OPOPO', 'OPPPO', '.OPO.', '..O..'];
@@ -155,10 +167,10 @@ function smallHead(g, hx, hy, tiltDegrees, eyes) {
   for (const e of [-1, 1]) { blob(g, ear(e, 0, 2)); blob(g, ear(e, 1.3, 4.5), 'P', null); }
   blob(g, (x, y) => { const [u, v] = local(x, y); return (u / 8.6) ** 2 + (v / 7.2) ** 2 <= 1; });
   const px = (u, v, list) => { const x = Math.round(hx + u * c - v * s), y = Math.round(hy + u * s + v * c); for (const [i, j, col] of list) if (g[y + j]?.[x + i] !== undefined) g[y + j][x + i] = col; };
-  const shape = { open: [[-1, -1, 'E'], [0, -1, 'D'], [1, -1, 'E'], [-1, 0, 'E'], [0, 0, 'D'], [1, 0, 'E'], [-1, 1, 'E'], [0, 1, 'D'], [1, 1, 'E']],
+  const shape = { open: [[-1, -1, 'L'], [0, -1, 'D'], [1, -1, 'E'], [-1, 0, 'E'], [0, 0, 'D'], [1, 0, 'E'], [-1, 1, 'E'], [0, 1, 'D'], [1, 1, 'E']],
     happy: [[-1, 0, 'O'], [0, -1, 'O'], [1, 0, 'O']], closed: [[-1, 0, 'O'], [0, 1, 'O'], [1, 0, 'O']] }[eyes];
   for (const e of [-1, 1]) px(1.6 + e * 3.8, -1, shape);
-  px(1.8, 2, [[0, 0, 'P'], [1, 0, 'P'], [-1, 1, 'O'], [0, 2, 'O'], [1, 1, 'O'], [2, 2, 'O'], [3, 1, 'O']]);
+  px(1.8, 2, [[0, 0, 'R'], [1, 0, 'R'], [-1, 1, 'O'], [0, 2, 'O'], [1, 1, 'O'], [2, 2, 'O'], [3, 1, 'O']]);
 }
 
 // ---- side views. rear and front are the ends of the body; feet are [x, y] for far hind, far front, near hind, near front

@@ -35,6 +35,17 @@ public class AnimationTests
         Assert.All(frames.Zip(frames.Skip(1)), pair => Assert.InRange(Math.Abs(pair.Second - pair.First), 0, 1));
     }
 
+    [Fact]
+    public void GroomingMovesThePawSmoothlyWhileTheTailKeepsMoving()
+    {
+        var poses = Play(KitoState.Groom, PoseAnimator.GroomTicks);
+        var paws = poses.Select(pose => pose.WashingPaw!.Value).ToList();
+
+        Assert.Equal(Enumerable.Range(0, PoseAnimator.PawFrames), paws.Distinct().Order());
+        Assert.All(paws.Zip(paws.Skip(1)), pair => Assert.InRange(Math.Abs(pair.Second - pair.First), 0, 1));
+        Assert.True(poses.Select(pose => pose.Tail).Distinct().Count() > 1);
+    }
+
     [Theory]
     [InlineData(KitoState.Walk, Clip.Walk, PoseAnimator.WalkFrames)]
     [InlineData(KitoState.Chase, Clip.Run, PoseAnimator.RunFrames)]

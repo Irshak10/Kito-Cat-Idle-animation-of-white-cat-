@@ -16,6 +16,7 @@ public enum HeadFrame
     Happy,
     Surprised,
     Yawn,
+    Licking,
 }
 
 /// <summary>Body frames, in the order they appear in Body.txt.</summary>
@@ -28,6 +29,7 @@ public enum BodyFrame
     HangingLeft,
     Hanging,
     HangingRight,
+    WithoutLeftPaw,
 }
 
 /// <summary>Animations that show the whole cat. Each has a sprite file with the same name.</summary>
@@ -68,6 +70,9 @@ public readonly record struct Pose
 
     /// <summary>How far the head is lowered, in sprite pixels.</summary>
     public int HeadDrop { get; init; }
+
+    /// <summary>Frame of the paw she washes with, drawn in front of her head, or null for none.</summary>
+    public int? WashingPaw { get; init; }
 
     /// <summary>Frame of the rising hearts, or null for none.</summary>
     public int? Hearts { get; init; }

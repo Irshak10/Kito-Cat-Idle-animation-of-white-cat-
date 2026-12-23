@@ -4,6 +4,7 @@ namespace Kito.Core;
 public enum KitoState
 {
     Idle,
+    Groom,
     Roll,
     Walk,
     Curious,

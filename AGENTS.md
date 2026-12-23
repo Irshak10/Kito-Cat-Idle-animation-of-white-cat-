@@ -14,7 +14,8 @@ A lightweight Windows desktop pet: Kito, the user's real white cat, lives on the
 
 | Situation | Trigger | Animation |
 |---|---|---|
-| Idle | Nothing else is happening | Sit, breathe, blink, flick tail, groom |
+| Idle | Nothing else is happening | Sit, breathe, blink, look around, twitch an ear, sway tail |
+| Groom | Random, now and then while idle | Licks her paw and wipes it over her cheek, eye and ear |
 | Walk | Random interval | Walk left or right, turn at screen edges |
 | Roll | Random, now and then while idle | Her signature habit: lies down on a small patch of sand and rolls from side to side, scratching her sides |
 | Petted | Click on Kito | Happy face, purr, small hearts |
@@ -29,7 +30,7 @@ A lightweight Windows desktop pet: Kito, the user's real white cat, lives on the
 | Play | User chooses Play | Plays with a yarn ball |
 | Reminder | Break or water reminder is due | Holds up a speech bubble with the message |
 
-When several triggers apply, the higher one wins: Dragged > Petted > Eat / Play > Reminder > Welcome back > Sleep > Hungry > Typing > Chase > Curious > Walk / Roll > Idle.
+When several triggers apply, the higher one wins: Dragged > Petted > Eat / Play > Reminder > Welcome back > Sleep > Hungry > Typing > Chase > Curious > Walk > Roll > Groom > Idle.
 
 At night, she wakes when the user interacts with her and goes back to sleep after 1 minute without interaction. Reminders still work at night.
 
@@ -124,14 +125,16 @@ Kito's colors are taken from her photos: pure white fur without markings, yellow
 | Use | Color |
 |---|---|
 | Fur | `#FFFFFF` |
-| Fur shading | `#E8EAF0` |
+| Fur shading | `#ECE6E2` |
 | Outline | `#5B6070` |
-| Inner ears, nose, paw pads | `#F5B5B8` |
-| Eyes | `#B9C25A` |
+| Inner ears, paw pads, hearts | `#F2B3B1` |
+| Nose, tongue | `#E88F95` |
+| Whiskers | `#B4B7C2` |
+| Eyes | `#AEB84E`, light part `#D9DE8C` |
 | Pupils, main text | `#2B2D38` |
 | Sand | `#E8CF9C` |
 | Sand grains | `#C9A66B` |
-| Accent: hearts, buttons, yarn | `#E8788A` |
+| Accent: buttons, yarn | `#E8788A` |
 | Bubble and settings background | `#FFF9F5` |
 
 - White fur disappears on light backgrounds, so Kito always has the outline. Check her on white, black and photo wallpapers.
@@ -149,8 +152,8 @@ Work through the phases in order. At the end of each one, run the tests, show th
    *Done when:* it reports all short-run measures and phase 2 is within budget.
 4. **Behaviour.** State machine, walking, mouse, typing and inactivity reactions, using the placeholder art.
    *Done when:* every trigger and priority rule has a unit test and works on screen.
-5. **Real Kito.** Refine the pixel art character with the user's photos, get the user's approval on a still picture, then draw all animation frames.
-   *Done when:* the user agrees it looks like Kito and every animation in the table is present.
+5. **Real Kito.** Refine the pixel art character with the user's photos, get the user's approval on a still picture, then draw all animation frames. The user chose the look closest to the photos: large pink ears, small two-tone eyes, whiskers, no pink cheeks.
+   *Done when:* the user agrees it looks like Kito and every animation in the table is present, except Hungry, Eat, Play and Reminder, which are drawn in phase 6.
 6. **Care, reminders and settings.** Needs, feeding, playing, reminders, settings window, saved data.
    *Done when:* everything survives a restart and is unit tested where it is logic.
 7. **Installer and release check.** Build `KitoSetup.exe`; run every performance test, including the 1-hour run.

@@ -41,9 +41,11 @@ public sealed class Behaviour
     private int _chase;
     private int _walk;
     private int _roll;
+    private int _groom;
     private int _untilChaseAllowed;
     private int _untilWalk;
     private int _untilRoll;
+    private int _untilGroom;
     private bool _facesLeft;
     private int _ticksInState;
 
@@ -55,6 +57,7 @@ public sealed class Behaviour
         _animator = new PoseAnimator(random);
         _untilWalk = NextWalk();
         _untilRoll = NextRoll();
+        _untilGroom = NextGroom();
     }
 
     public KitoState State { get; private set; }
@@ -123,6 +126,7 @@ public sealed class Behaviour
         CountDown(ref _chase);
         CountDown(ref _walk);
         CountDown(ref _roll);
+        CountDown(ref _groom);
         CountDown(ref _untilChaseAllowed);
 
         if (State < KitoState.Chase && _cursor.PassedFast && _untilChaseAllowed == 0)
@@ -140,6 +144,11 @@ public sealed class Behaviour
         {
             _roll = PoseAnimator.RollTicks;
             _untilRoll = NextRoll();
+        }
+        else if (--_untilGroom <= 0)
+        {
+            _groom = PoseAnimator.GroomTicks;
+            _untilGroom = NextGroom();
         }
         else if (--_untilWalk <= 0)
         {
@@ -192,7 +201,12 @@ public sealed class Behaviour
             return KitoState.Walk;
         }
 
-        return _roll > 0 ? KitoState.Roll : KitoState.Idle;
+        if (_roll > 0)
+        {
+            return KitoState.Roll;
+        }
+
+        return _groom > 0 ? KitoState.Groom : KitoState.Idle;
     }
 
     private void Enter(KitoState next)
@@ -211,6 +225,11 @@ public sealed class Behaviour
         if (next > KitoState.Roll)
         {
             _roll = 0;
+        }
+
+        if (next > KitoState.Groom)
+        {
+            _groom = 0;
         }
 
         State = next;
@@ -257,6 +276,8 @@ public sealed class Behaviour
     }
 
     private int NextWalk() => _random.Next(8 * TicksPerSecond, 20 * TicksPerSecond);
+
+    private int NextGroom() => _random.Next(20 * TicksPerSecond, 45 * TicksPerSecond);
 
     private int NextRoll() => _random.Next(30 * TicksPerSecond, 60 * TicksPerSecond);
 }
