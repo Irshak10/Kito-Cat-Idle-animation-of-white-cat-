@@ -10,8 +10,12 @@ public enum KitoState
     Curious,
     Chase,
     Typing,
+    Hungry,
     Sleep,
     WelcomeBack,
+    Reminder,
+    Play,
+    Eat,
     Petted,
     Dragged,
 }

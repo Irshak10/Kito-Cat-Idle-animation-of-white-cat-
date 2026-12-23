@@ -1,8 +1,9 @@
 namespace Kito.Core;
 
 /// <summary>The result of one tick.</summary>
-/// <param name="MoveX">How far Kito moves to the right (negative: left) during this tick.</param>
-public readonly record struct Step(KitoState State, Pose Pose, double MoveX);
+/// <param name="MoveX">How far Kito moves to the right (negative: left) during this tick, at medium size.</param>
+/// <param name="Bubble">What she says, or null for nothing.</param>
+public readonly record struct Step(KitoState State, Pose Pose, double MoveX, Bubble? Bubble);
 
 /// <summary>
 /// Decides what Kito does. Call <see cref="Advance"/> once per tick. Each tick the highest-ranking state
@@ -19,19 +20,21 @@ public sealed class Behaviour
     public static readonly TimeSpan AwayTime = TimeSpan.FromMinutes(20);
 
     private static readonly TimeSpan NightAwakeTime = TimeSpan.FromMinutes(1);
-    private static readonly TimeSpan NightStart = TimeSpan.FromHours(23);
-    private static readonly TimeSpan NightEnd = TimeSpan.FromHours(7);
 
     private const int PettedTicks = 25;
     private const int LandingTicks = 3;
     private const int LongestChaseTicks = 5 * TicksPerSecond;
     private const double CaughtDistance = 24;
+    private const int BegTicks = 15 * TicksPerSecond;
+    private const int BetweenBegsTicks = 5 * 60 * TicksPerSecond;
+    private const int LongestReminderTicks = 30 * TicksPerSecond;
 
     private readonly Random _random;
     private readonly KitoState? _onlyState;
     private readonly PoseAnimator _animator;
     private readonly TypingDetector _typing = new();
     private readonly CursorWatcher _cursor = new();
+    private readonly Reminders _reminders = new();
 
     private DateTimeOffset? _lastInput;
     private DateTimeOffset? _lastInteraction;
@@ -39,6 +42,11 @@ public sealed class Behaviour
     private int _petted;
     private int _welcome;
     private int _chase;
+    private int _eat;
+    private int _play;
+    private int _beg;
+    private int _untilBeg;
+    private int _reminderShown;
     private int _walk;
     private int _roll;
     private int _groom;
@@ -50,8 +58,9 @@ public sealed class Behaviour
     private int _ticksInState;
 
     /// <param name="onlyState">Keeps Kito in one state, for the performance tests.</param>
-    public Behaviour(Random random, KitoState? onlyState = null)
+    public Behaviour(Random random, Needs? needs = null, KitoState? onlyState = null)
     {
+        Needs = needs ?? new Needs();
         _random = random;
         _onlyState = onlyState;
         _animator = new PoseAnimator(random);
@@ -61,6 +70,25 @@ public sealed class Behaviour
     }
 
     public KitoState State { get; private set; }
+
+    public Needs Needs { get; }
+
+    public KitoSettings Settings { get; set; } = new();
+
+    public void Feed()
+    {
+        Needs.Feed();
+        _eat = PoseAnimator.EatTicks;
+        _play = 0;
+        _beg = 0;
+    }
+
+    public void Play()
+    {
+        Needs.Play();
+        _play = PoseAnimator.PlayTicks;
+        _eat = 0;
+    }
 
     public Step Advance(Surroundings surroundings)
     {
@@ -81,25 +109,36 @@ public sealed class Behaviour
 
         var moveX = Move(surroundings);
         var pose = _animator.Next(new Scene(State, _ticksInState, _facesLeft, surroundings));
-        return new Step(State, pose, moveX);
+        return new Step(State, pose, moveX, GetBubble());
     }
 
     private static void CountDown(ref int ticks) => ticks = Math.Max(0, ticks - 1);
 
-    private static bool IsNight(DateTimeOffset now) => now.TimeOfDay >= NightStart || now.TimeOfDay < NightEnd;
+    private Bubble? GetBubble() => State switch
+    {
+        KitoState.Hungry => Bubble.Hungry,
+        KitoState.Reminder => _reminders.Due,
+        _ => null,
+    };
 
     private void NoticeUser(Surroundings surroundings)
     {
         CountDown(ref _petted);
         CountDown(ref _landing);
         CountDown(ref _welcome);
+        CountDown(ref _eat);
+        CountDown(ref _play);
+        Needs.Advance();
 
         // Comparing input times also works when the computer itself slept in between.
         var input = surroundings.Now - surroundings.SinceInput;
-        if (input - _lastInput >= AwayTime)
+        var absence = input - _lastInput ?? TimeSpan.Zero;
+        if (absence >= AwayTime)
         {
             _welcome = PoseAnimator.WelcomeTicks;
         }
+
+        Remind(surroundings, absence);
 
         _lastInput = input;
         _lastInteraction ??= surroundings.Now;
@@ -114,9 +153,23 @@ public sealed class Behaviour
             _landing = LandingTicks;
         }
 
-        if (surroundings.IsHeld || surroundings.WasPetted)
+        if (surroundings.IsHeld || surroundings.WasPetted || _eat > 0 || _play > 0)
         {
             _lastInteraction = surroundings.Now;
+        }
+    }
+
+    private void Remind(Surroundings surroundings, TimeSpan absence)
+    {
+        _reminders.Advance(surroundings.Now, surroundings.SinceInput, absence, Settings);
+        if (State == KitoState.Reminder && (surroundings.WasPetted || ++_reminderShown >= LongestReminderTicks))
+        {
+            _reminders.Dismiss();
+        }
+
+        if (_reminders.Due is null)
+        {
+            _reminderShown = 0;
         }
     }
 
@@ -128,6 +181,15 @@ public sealed class Behaviour
         CountDown(ref _roll);
         CountDown(ref _groom);
         CountDown(ref _untilChaseAllowed);
+        CountDown(ref _beg);
+        CountDown(ref _untilBeg);
+
+        // She only begs now and then, so that a hungry Kito still lives her normal life in between.
+        if (Needs.IsHungry && _untilBeg == 0 && State < KitoState.Hungry)
+        {
+            _beg = BegTicks;
+            _untilBeg = BetweenBegsTicks;
+        }
 
         if (State < KitoState.Chase && _cursor.PassedFast && _untilChaseAllowed == 0)
         {
@@ -170,15 +232,35 @@ public sealed class Behaviour
             return KitoState.Petted;
         }
 
+        if (_eat > 0)
+        {
+            return KitoState.Eat;
+        }
+
+        if (_play > 0)
+        {
+            return KitoState.Play;
+        }
+
+        if (_reminders.Due is not null)
+        {
+            return KitoState.Reminder;
+        }
+
         if (_welcome > 0)
         {
             return KitoState.WelcomeBack;
         }
 
         if (surroundings.SinceInput >= AwayTime
-            || (IsNight(surroundings.Now) && surroundings.Now - _lastInteraction >= NightAwakeTime))
+            || (Settings.IsNight(surroundings.Now) && surroundings.Now - _lastInteraction >= NightAwakeTime))
         {
             return KitoState.Sleep;
+        }
+
+        if (_beg > 0)
+        {
+            return KitoState.Hungry;
         }
 
         if (_typing.IsTyping)
@@ -211,7 +293,18 @@ public sealed class Behaviour
 
     private void Enter(KitoState next)
     {
-        // Anything ranked below the new state has been interrupted.
+        // Anything ranked below the new state has been interrupted. A reminder is not dropped: it waits.
+        if (next > KitoState.Eat)
+        {
+            _eat = 0;
+            _play = 0;
+        }
+
+        if (next > KitoState.Hungry)
+        {
+            _beg = 0;
+        }
+
         if (next > KitoState.Chase)
         {
             _chase = 0;

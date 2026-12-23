@@ -15,5 +15,6 @@ internal static class Budget
         ["idle"] = 1,
         ["roll"] = 3,
         ["walk"] = 3,
+        ["play"] = 3,
     };
 }

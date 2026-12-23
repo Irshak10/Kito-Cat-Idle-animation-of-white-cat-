@@ -69,9 +69,10 @@ function head(kind, twitch) {
 }
 const mouth = (g, list) => { for (const [y, row] of list.entries()) [...row].forEach((c, x) => { if (c !== '.') g[18 + y][12 + x] = c; }); return g; };
 const yawn = () => mouth(head('closed'), ['WWOOOOWW', 'WORRRROW', 'WORRRROW', 'WWOOOOWW']);
+const meowing = () => mouth(head('up'), ['........', '.OOOOOO.', '.ORRRRO.', '..OOOO..']);
 const licking = () => mouth(head('closed'), ['........', '........', '..ORRO..', '...RR...']);
 save('Head', [head('open'), head('half'), head('closed'), head('open', true), head('left'), head('right'),
-  head('up'), head('upLeft'), head('upRight'), head('down'), head('happy'), head('wide'), yawn(), licking()]);
+  head('up'), head('upLeft'), head('upRight'), head('down'), head('happy'), head('wide'), yawn(), licking(), meowing()]);
 
 // ---- body: resting, and with the chest full of air
 const neck = ['.......OWWWWWWWW', '.......OWWWWWWWW', '.......OWWWWWWWW'];
@@ -215,3 +216,17 @@ save('Sleep', Array.from({ length: 8 }, (_, i) => {
   z(21 + (i >> 2), 18 - (i >> 1), 3); z(26 + (i >> 2), 11 - (i >> 1), 4); if (i > 3) z(32, 4 - (i - 4 >> 1), 5);
   return g;
 }));
+
+// ---- things in front of her: the bowl (empty, full, half full, nearly empty) and the ball of yarn rolling from left to right
+const bowl = food => { const g = blank(), x0 = 9;
+  const shape = ['.OOOOOOOOOOOO.', 'OAAAAAAAAAAAAO', 'OAAAAAAAAAAAAO', '.OAAAAAAAAAAO.', '..OOOOOOOOOO..'];
+  shape.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') g[35 + y][x0 + x] = c; }));
+  const heap = [[], ['....OOOOOO....', '..OOMMNMMMOO..', '.OMMNMMMNMMMO.'], ['...OOOOOOOO...', '.OOMMNMMNMMOO.'], ['..OOMMNMMMOO..']][food];
+  heap.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') g[36 - heap.length + y][x0 + x] = c; }));
+  return g; };
+const yarn = i => { const g = blank(), x = 6 + i * 3, turn = i * 50;
+  blob(g, ellipse(x, 35.3, 4.4, 4.2), 'A');
+  for (const d of [0, 60, 120]) for (const k of [-2, -1, 0, 1, 2]) { const a = rad(turn + d), xx = Math.round(x + Math.cos(a) * k + Math.sin(a) * 1.2), yy = Math.round(35.3 + Math.sin(a) * k - Math.cos(a) * 1.2); if (g[yy]?.[xx] === 'A' && d === 0) g[yy][xx] = 'P'; }
+  for (let k = 5; k < 5 + i; k++) { const xx = x - k; if (xx >= 0) g[39 - (k % 5 === 0 ? 1 : 0)][xx] = 'A'; }
+  return g; };
+save('Props', [bowl(0), bowl(1), bowl(2), bowl(3), ...Array.from({ length: 9 }, (_, i) => yarn(i))]);

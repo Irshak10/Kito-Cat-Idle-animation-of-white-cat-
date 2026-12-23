@@ -256,11 +256,24 @@ public class BehaviourTests
         world.RunUntil(KitoState.Typing, 5);
         Assert.Equal(KitoState.Typing, world.SwipePast(200).State);
 
+        world = new World(needs: new Needs(fullness: 0.1)) { KeyEvents = 1 };
+        Assert.Equal(KitoState.Hungry, world.Run(5)[^1].State);
+
         world.SinceInput = TimeSpan.FromMinutes(21);
         Assert.Equal(KitoState.Sleep, world.Tick().State);
 
         world.SinceInput = TimeSpan.Zero;
         Assert.Equal(KitoState.WelcomeBack, world.Tick().State);
+
+        world.Behaviour.Settings = new KitoSettings { WaterReminder = new ReminderSettings(true, 1) };
+        world.Tick();
+        world.Now += TimeSpan.FromMinutes(1);
+        Assert.Equal(KitoState.Reminder, world.Tick().State);
+
+        world.Behaviour.Play();
+        Assert.Equal(KitoState.Play, world.Tick().State);
+        world.Behaviour.Feed();
+        Assert.Equal(KitoState.Eat, world.Tick().State);
 
         Assert.Equal(KitoState.Petted, world.Tick(petted: true).State);
 
@@ -285,7 +298,7 @@ public class BehaviourTests
     [Fact]
     public void CanBeKeptInOneState()
     {
-        var behaviour = new Behaviour(new Random(1), KitoState.Walk);
+        var behaviour = new Behaviour(new Random(1), onlyState: KitoState.Walk);
         var surroundings = new Surroundings { Now = World.Midnight, WasPetted = true, KeyEvents = 1 };
 
         Assert.All(Enumerable.Range(0, 100), _ => Assert.Equal(KitoState.Walk, behaviour.Advance(surroundings).State));

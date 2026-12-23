@@ -8,7 +8,7 @@ namespace Kito.App;
 /// <summary>
 /// Reads pixel art from Sprites/*.txt, where each character is one pixel:
 /// . transparent, O outline, W fur, S fur shading, P pink, R nose and tongue, E eyes, L light part of the eyes,
-/// D dark, H whiskers, N sand, M sand grain.
+/// D dark, H whiskers, N sand, M sand grain, A accent.
 /// A blank line separates the frames of an animation.
 /// </summary>
 internal static class Sprite
@@ -65,6 +65,7 @@ internal static class Sprite
         'D' => FromResource("Dark"),
         'N' => FromResource("Sand"),
         'M' => FromResource("SandGrain"),
+        'A' => FromResource("Accent"),
         _ => throw new InvalidDataException($"Unknown sprite pixel '{pixel}'."),
     };
 

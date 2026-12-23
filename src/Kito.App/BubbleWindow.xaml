@@ -1,0 +1,16 @@
+<Window x:Class="Kito.App.BubbleWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Kito says" SizeToContent="WidthAndHeight"
+        WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent"
+        ShowInTaskbar="False" ShowActivated="False" Focusable="False" WindowStartupLocation="Manual">
+    <StackPanel>
+        <Border Background="{StaticResource Paper}" BorderBrush="{StaticResource Outline}" BorderThickness="2"
+                CornerRadius="8" Padding="12,7">
+            <TextBlock x:Name="Message" FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold"
+                       Foreground="{StaticResource Dark}" />
+        </Border>
+        <Path x:Name="Pointer" HorizontalAlignment="Left" Margin="0,-2,0,0" Data="M0,0 L7,9 L14,0"
+              Fill="{StaticResource Paper}" Stroke="{StaticResource Outline}" StrokeThickness="2" />
+    </StackPanel>
+</Window>

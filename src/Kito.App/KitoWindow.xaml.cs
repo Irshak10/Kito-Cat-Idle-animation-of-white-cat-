@@ -18,12 +18,16 @@ public partial class KitoWindow : Window
     private const double FallPixelsPerSecondSquared = 3000;
     private const double DragStartDistance = 4;
     private const int FramesPerSecond = 30;
+    private const double MediumSize = 80;
 
     private static readonly TimeSpan TickTime = TimeSpan.FromSeconds(1.0 / Behaviour.TicksPerSecond);
+    private static readonly TimeSpan FullScreenCheckTime = TimeSpan.FromSeconds(2);
 
     private readonly Scenario? _scenario;
-    private readonly Behaviour _behaviour;
     private readonly DispatcherTimer _timer = new() { Interval = TickTime };
+    private readonly DispatcherTimer _fullScreenTimer = new() { Interval = FullScreenCheckTime };
+    private readonly BubbleWindow _bubble = new();
+    private KitoSettings _settings;
     private ScreenArea _area;
     private double _targetLeft;
     private Point? _grabPoint;
@@ -31,30 +35,79 @@ public partial class KitoWindow : Window
     private bool _isFalling;
     private bool _wasPetted;
     private int _keyEvents;
+    private bool _isHiddenByUser;
+    private bool _isFullScreenAppActive;
 
-    internal KitoWindow(Scenario? scenario = null)
+    internal KitoWindow(SavedData data, Scenario? scenario)
     {
         InitializeComponent();
 
         _scenario = scenario;
-        _behaviour = new Behaviour(Random.Shared, scenario switch
+        _settings = data.Settings;
+        Behaviour = new Behaviour(Random.Shared, new Needs(data.Fullness, data.Happiness), scenario switch
         {
             Scenario.Idle => KitoState.Idle,
             Scenario.Roll => KitoState.Roll,
             Scenario.Walk => KitoState.Walk,
             Scenario.Sleep => KitoState.Sleep,
+            Scenario.Play => KitoState.Play,
             _ => null,
-        });
+        })
+        {
+            Settings = data.Settings,
+        };
+
+        Topmost = _settings.AlwaysOnTop;
+        Width = Height = MediumSize;
 
         var primary = SystemParameters.WorkArea;
-        Left = primary.Right - Width - StartMargin;
-        Top = primary.Bottom - Height;
+        Left = data.Position?.X - (Width / 2) ?? primary.Right - Width - StartMargin;
+        Top = data.Position?.Y - (Height / 2) ?? primary.Bottom - Height;
 
         _timer.Tick += (_, _) => OnTick();
-        IsVisibleChanged += (_, _) => _timer.IsEnabled = IsVisible;
+        IsVisibleChanged += (_, _) => OnVisibilityChanged();
+        _fullScreenTimer.Tick += (_, _) => CheckFullScreen();
+        _fullScreenTimer.IsEnabled = scenario is null;
+    }
+
+    public Behaviour Behaviour { get; }
+
+    public KitoSettings Settings
+    {
+        get => _settings;
+        set
+        {
+            _settings = value;
+            Behaviour.Settings = value;
+            Topmost = value.AlwaysOnTop;
+            if (_grabPoint is null && !_isFalling)
+            {
+                StandOnGround();
+            }
+
+            UpdateVisibility();
+        }
+    }
+
+    public bool IsHiddenByUser
+    {
+        get => _isHiddenByUser;
+        set
+        {
+            _isHiddenByUser = value;
+            UpdateVisibility();
+        }
     }
 
     public nint Handle { get; private set; }
+
+    public SavedData GetSavedData() => new()
+    {
+        Settings = _settings,
+        Fullness = Behaviour.Needs.Fullness,
+        Happiness = Behaviour.Needs.Happiness,
+        Position = new Position(_targetLeft + (Width / 2), _area.Bottom - (Height / 2)),
+    };
 
     protected override void OnSourceInitialized(EventArgs e)
     {
@@ -64,6 +117,8 @@ public partial class KitoWindow : Window
         NativeMethods.MakeToolWindowWithoutFocus(Handle);
         NativeMethods.ListenForKeyEvents(Handle);
         HwndSource.FromHwnd(Handle).AddHook(OnWindowMessage);
+        _bubble.Owner = this;
+        _bubble.MouseLeftButtonUp += (_, _) => _wasPetted = true;
         StandOnGround();
     }
 
@@ -131,20 +186,50 @@ public partial class KitoWindow : Window
 
     private void OnTick()
     {
-        var step = _behaviour.Advance(LookAround());
+        var step = Behaviour.Advance(LookAround());
         _wasPetted = false;
         _keyEvents = 0;
 
         Kito.Show(step.Pose);
         if (step.MoveX != 0 && _grabPoint is null)
         {
-            MoveSideways(step.MoveX);
+            MoveSideways(step.MoveX * Width / MediumSize);
+        }
+
+        _bubble.Say(step.Bubble, this, _area);
+    }
+
+    private void OnVisibilityChanged()
+    {
+        _timer.IsEnabled = IsVisible;
+        if (!IsVisible)
+        {
+            _bubble.Hide();
+        }
+    }
+
+    private void CheckFullScreen()
+    {
+        _isFullScreenAppActive = _settings.HideDuringFullScreen && NativeMethods.IsFullScreenAppActive();
+        UpdateVisibility();
+    }
+
+    private void UpdateVisibility()
+    {
+        var shouldShow = !_isHiddenByUser && !(_isFullScreenAppActive && _settings.HideDuringFullScreen);
+        if (shouldShow && !IsVisible)
+        {
+            Show();
+        }
+        else if (!shouldShow && IsVisible)
+        {
+            Hide();
         }
     }
 
     private Surroundings LookAround()
     {
-        var isAwake = _behaviour.State != KitoState.Sleep;
+        var isAwake = Behaviour.State != KitoState.Sleep;
         return new Surroundings
         {
             Now = DateTimeOffset.Now,
@@ -222,8 +307,18 @@ public partial class KitoWindow : Window
     {
         StopMoving();
         _isFalling = false;
+        FitSize();
         (Left, Top) = FindGround();
         _targetLeft = Left;
+    }
+
+    /// <summary>Applies the chosen size for the current display scaling, keeping her middle in place.</summary>
+    private void FitSize()
+    {
+        var size = SpriteScale.GetWindowSize(_settings.Size, VisualTreeHelper.GetDpi(this).DpiScaleX);
+        Left += (Width - size) / 2;
+        Width = size;
+        Height = size;
     }
 
     private (double Left, double Top) FindGround()

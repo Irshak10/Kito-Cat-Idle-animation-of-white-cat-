@@ -50,6 +50,17 @@ internal static class NativeMethods
         return TimeSpan.FromMilliseconds(unchecked((uint)Environment.TickCount - info.Time));
     }
 
+    /// <summary>True while a full-screen application, game or presentation is running.</summary>
+    public static bool IsFullScreenAppActive()
+    {
+        const int fullScreenApp = 2;
+        const int fullScreenGame = 3;
+        const int presentation = 4;
+
+        Marshal.ThrowExceptionForHR(SHQueryUserNotificationState(out var state));
+        return state is fullScreenApp or fullScreenGame or presentation;
+    }
+
     /// <summary>The cursor in physical pixels, or null while it is unavailable, such as on the lock screen.</summary>
     public static Position? GetCursorPosition() =>
         GetCursorPos(out var point) ? new Position(point.X, point.Y) : null;
@@ -96,6 +107,9 @@ internal static class NativeMethods
     [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetMonitorInfo(nint monitor, ref MonitorInfo info);
+
+    [DllImport("shell32.dll")]
+    private static extern int SHQueryUserNotificationState(out int state);
 
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

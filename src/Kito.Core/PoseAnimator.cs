@@ -14,10 +14,15 @@ internal sealed class PoseAnimator(Random random)
     public const int SleepFrames = 8;
     public const int HeartFrames = 8;
     public const int PawFrames = 6;
+    public const int YarnFrames = 9;
+    public const int EatTicks = 70;
+    public const int PlayTicks = 115;
 
     private const int TicksPerSleepFrame = 4;
     private const int TicksPerPawFrame = 2;
     private const int HighestPawAtMouth = 2;
+    private const int YarnHitTicks = 3;
+    private const int HappyEndTicks = 15;
 
     private static readonly Pose Sitting = new();
     private static readonly Pose[] LieDown = [Sitting with { Head = HeadFrame.HalfClosed, HeadDrop = 2 }, Sitting with { Head = HeadFrame.Closed, HeadDrop = 4 }];
@@ -26,6 +31,12 @@ internal sealed class PoseAnimator(Random random)
     private static readonly int[] StretchSequence = [0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 0];
     private static readonly int[] PawSequence = [0, 1, 2, 1, 2, 1, 2, 1, 2, 3, 4, 5, 4, 3, 4, 5, 4, 3, 2, 1, 2, 1, 0];
     private static readonly BodyFrame[] Swing = [BodyFrame.Hanging, BodyFrame.HangingLeft, BodyFrame.HangingLeft, BodyFrame.Hanging, BodyFrame.HangingRight, BodyFrame.HangingRight];
+
+    private static readonly int[] YarnSequence =
+    [
+        .. Enumerable.Range(0, YarnFrames), .. Enumerable.Repeat(YarnFrames - 1, YarnHitTicks),
+        .. Enumerable.Range(0, YarnFrames).Reverse(), .. Enumerable.Repeat(0, YarnHitTicks),
+    ];
 
     private readonly SittingAnimator _sitting = new(random);
     private bool _rightPaw;
@@ -47,6 +58,10 @@ internal sealed class PoseAnimator(Random random)
             ? Show(Clip.Crouch, scene.Tick % 2, scene.FacesLeft)
             : Show(Clip.Run, (scene.Tick - CrouchTicks) % RunFrames, scene.FacesLeft),
         KitoState.Typing => Type(scene.Surroundings.KeyEvents),
+        KitoState.Hungry => Beg(scene.Tick),
+        KitoState.Reminder => Remind(),
+        KitoState.Play => PlayWithYarn(scene.Tick % PlayTicks),
+        KitoState.Eat => Eat(scene.Tick),
         KitoState.Sleep => scene.Tick < FallAsleepSequence.Length
             ? FallAsleepSequence[scene.Tick]
             : Show(Clip.Sleep, (scene.Tick - FallAsleepSequence.Length) / TicksPerSleepFrame % SleepFrames),
@@ -147,6 +162,72 @@ internal sealed class PoseAnimator(Random random)
         HeadShift = paw > HighestPawAtMouth ? -1 : 0,
         HeadDrop = 1,
     };
+
+    private Pose Beg(int tick) => _sitting.Advance() with
+    {
+        Head = tick % 20 is >= 6 and < 12 ? HeadFrame.Meowing : HeadFrame.LookUp,
+        Prop = PropFrame.EmptyBowl,
+    };
+
+    private Pose Remind()
+    {
+        var pose = _sitting.Advance();
+        var isBlinking = pose.Head is HeadFrame.HalfClosed or HeadFrame.Closed;
+        return pose with { Head = isBlinking ? pose.Head : HeadFrame.LookUp, Body = BodyFrame.RightPawUp };
+    }
+
+    /// <summary>Lowers her head to the bowl, chews while the food disappears, then licks her lips.</summary>
+    private Pose Eat(int tick)
+    {
+        const int lowerHeadTicks = 4;
+        const int chewEnd = EatTicks - HappyEndTicks;
+
+        if (tick >= chewEnd)
+        {
+            var licks = (tick - chewEnd) % 6 < 3;
+            return _sitting.Advance() with { Head = licks ? HeadFrame.Licking : HeadFrame.Happy, Prop = PropFrame.EmptyBowl };
+        }
+
+        var drop = tick < lowerHeadTicks ? (tick + 1) * 2 : 8 + (tick / 2 % 3);
+        var eaten = (double)tick / chewEnd;
+        return _sitting.Advance() with
+        {
+            Head = tick < lowerHeadTicks ? HeadFrame.LookDown : HeadFrame.Closed,
+            HeadDrop = drop,
+            Prop = eaten switch
+            {
+                < 0.35 => PropFrame.FullBowl,
+                < 0.65 => PropFrame.HalfFullBowl,
+                < 0.95 => PropFrame.NearlyEmptyBowl,
+                _ => PropFrame.EmptyBowl,
+            },
+        };
+    }
+
+    /// <summary>The ball rolls from side to side; she follows it with her eyes and hits it back with a paw.</summary>
+    private Pose PlayWithYarn(int tick)
+    {
+        if (tick >= PlayTicks - HappyEndTicks)
+        {
+            return BeHappy(tick) with { Prop = PropFrame.Yarn + (YarnFrames / 2) };
+        }
+
+        var step = (tick + (YarnFrames / 2)) % YarnSequence.Length;
+        var yarn = YarnSequence[step];
+        var isHit = yarn == YarnSequence[(step + 1) % YarnSequence.Length];
+        return _sitting.Advance() with
+        {
+            Head = yarn switch
+            {
+                < 3 => HeadFrame.LookLeft,
+                > 5 => HeadFrame.LookRight,
+                _ => HeadFrame.LookDown,
+            },
+            HeadShift = Math.Sign(yarn - (YarnFrames / 2)),
+            Body = !isHit ? BodyFrame.Resting : yarn == 0 ? BodyFrame.LeftPawUp : BodyFrame.RightPawUp,
+            Prop = PropFrame.Yarn + yarn,
+        };
+    }
 
     private Pose BeHappy(int tick) => _sitting.Advance() with
     {

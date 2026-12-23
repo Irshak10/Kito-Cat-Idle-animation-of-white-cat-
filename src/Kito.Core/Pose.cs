@@ -17,6 +17,7 @@ public enum HeadFrame
     Surprised,
     Yawn,
     Licking,
+    Meowing,
 }
 
 /// <summary>Body frames, in the order they appear in Body.txt.</summary>
@@ -30,6 +31,16 @@ public enum BodyFrame
     Hanging,
     HangingRight,
     WithoutLeftPaw,
+}
+
+/// <summary>Things in front of her, in the order they appear in Props.txt. The rolling yarn follows as <see cref="Yarn"/> and later frames.</summary>
+public enum PropFrame
+{
+    EmptyBowl,
+    FullBowl,
+    HalfFullBowl,
+    NearlyEmptyBowl,
+    Yarn,
 }
 
 /// <summary>Animations that show the whole cat. Each has a sprite file with the same name.</summary>
@@ -76,6 +87,9 @@ public readonly record struct Pose
 
     /// <summary>Frame of the rising hearts, or null for none.</summary>
     public int? Hearts { get; init; }
+
+    /// <summary>The bowl or yarn in front of her, or null for none.</summary>
+    public PropFrame? Prop { get; init; }
 
     public ClipFrame? Whole { get; init; }
 }

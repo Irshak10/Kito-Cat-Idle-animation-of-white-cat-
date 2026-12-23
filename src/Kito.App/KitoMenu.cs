@@ -1,4 +1,5 @@
 using System.Windows;
+using Kito.Core;
 using Forms = System.Windows.Forms;
 
 namespace Kito.App;
@@ -8,22 +9,34 @@ internal sealed class KitoMenu : IDisposable
 {
     private readonly KitoWindow _window;
     private readonly Forms.ContextMenuStrip _menu = new();
+    private readonly Forms.ToolStripMenuItem _feed;
+    private readonly Forms.ToolStripMenuItem _play;
     private readonly Forms.ToolStripMenuItem _alwaysOnTop;
     private readonly Forms.ToolStripMenuItem _visibility;
     private readonly System.Drawing.Icon _icon;
     private readonly Forms.NotifyIcon _trayIcon;
     private nint _previousForeground;
 
-    public KitoMenu(KitoWindow window)
+    public KitoMenu(KitoWindow window, Action<KitoSettings> changeSettings, Action openSettings, Action save)
     {
         _window = window;
 
-        _alwaysOnTop = new Forms.ToolStripMenuItem("Always on top", null, (_, _) => _window.Topmost = !_window.Topmost);
-        _visibility = new Forms.ToolStripMenuItem(string.Empty, null, (_, _) => ToggleVisibility());
-        _menu.Items.Add(_alwaysOnTop);
-        _menu.Items.Add(_visibility);
+        _feed = Add(string.Empty, () =>
+        {
+            _window.Behaviour.Feed();
+            save();
+        });
+        _play = Add(string.Empty, () =>
+        {
+            _window.Behaviour.Play();
+            save();
+        });
         _menu.Items.Add(new Forms.ToolStripSeparator());
-        _menu.Items.Add("Exit", null, (_, _) => Application.Current.Shutdown());
+        _alwaysOnTop = Add("Always on top", () => changeSettings(_window.Settings with { AlwaysOnTop = !_window.Settings.AlwaysOnTop }));
+        _visibility = Add(string.Empty, () => _window.IsHiddenByUser = !_window.IsHiddenByUser);
+        Add("Settings...", openSettings);
+        _menu.Items.Add(new Forms.ToolStripSeparator());
+        Add("Exit", Application.Current.Shutdown);
         _menu.Closed += (_, _) => RestoreFocus();
 
         using (var stream = Application.GetResourceStream(new Uri("Kito.ico", UriKind.Relative)).Stream)
@@ -37,8 +50,13 @@ internal sealed class KitoMenu : IDisposable
 
     public void Open()
     {
-        _alwaysOnTop.Checked = _window.Topmost;
-        _visibility.Text = _window.IsVisible ? "Hide Kito" : "Show Kito";
+        var needs = _window.Behaviour.Needs;
+        _feed.Text = $"Feed ({needs.Fullness:P0} full)";
+        _play.Text = $"Play ({needs.Happiness:P0} happy)";
+        _feed.Enabled = _window.IsVisible;
+        _play.Enabled = _window.IsVisible;
+        _alwaysOnTop.Checked = _window.Settings.AlwaysOnTop;
+        _visibility.Text = _window.IsHiddenByUser ? "Show Kito" : "Hide Kito";
 
         // Windows only closes a menu on an outside click if its application is in the foreground.
         _previousForeground = NativeMethods.GetForegroundWindow();
@@ -53,16 +71,11 @@ internal sealed class KitoMenu : IDisposable
         _menu.Dispose();
     }
 
-    private void ToggleVisibility()
+    private Forms.ToolStripMenuItem Add(string text, Action onClick)
     {
-        if (_window.IsVisible)
-        {
-            _window.Hide();
-        }
-        else
-        {
-            _window.Show();
-        }
+        var item = new Forms.ToolStripMenuItem(text, null, (_, _) => onClick());
+        _menu.Items.Add(item);
+        return item;
     }
 
     private void RestoreFocus()

@@ -9,12 +9,14 @@ internal sealed class World
 
     private readonly Behaviour _behaviour;
 
-    public World(int seed = 1, DateTimeOffset? start = null)
+    public World(int seed = 1, DateTimeOffset? start = null, Needs? needs = null)
     {
-        _behaviour = new Behaviour(new Random(seed));
+        _behaviour = new Behaviour(new Random(seed), needs);
         Now = start ?? Noon;
         Tick();
     }
+
+    public Behaviour Behaviour => _behaviour;
 
     public DateTimeOffset Now { get; set; }
 

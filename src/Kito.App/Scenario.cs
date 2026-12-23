@@ -8,4 +8,5 @@ internal enum Scenario
     Roll,
     Walk,
     Sleep,
+    Play,
 }

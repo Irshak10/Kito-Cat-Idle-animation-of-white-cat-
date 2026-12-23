@@ -17,6 +17,7 @@
                 </Image.RenderTransform>
             </Image>
             <Image x:Name="Paw" />
+            <Image x:Name="Prop" />
             <Image x:Name="Hearts" />
         </Grid>
         <Image x:Name="Whole" Visibility="Hidden" RenderTransformOrigin="0.5,0.5">
