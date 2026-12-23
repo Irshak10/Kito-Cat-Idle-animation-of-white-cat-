@@ -12,6 +12,11 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Kito.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <Product>Kito</Product>
+    <Description>Kito</Description>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
   </PropertyGroup>
 
   <!-- Windows Forms is used only for the tray icon and menu; its names clash with WPF. -->

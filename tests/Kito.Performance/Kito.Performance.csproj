@@ -3,6 +3,8 @@
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
     <IsPackable>false</IsPackable>
+    <!-- Can be set to test another build, such as the published one. -->
+    <KitoExe Condition="'$(KitoExe)' == ''">$(MSBuildProjectDirectory)\..\..\src\Kito.App\bin\$(Configuration)\net10.0-windows\Kito.exe</KitoExe>
   </PropertyGroup>
 
   <ItemGroup>
@@ -18,7 +20,7 @@
   <!-- The tests start the real Kito.exe, so the app must be built first but is not referenced as a library. -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Kito.App\Kito.App.csproj" ReferenceOutputAssembly="false" />
-    <AssemblyMetadata Include="KitoExe" Value="$(MSBuildProjectDirectory)\..\..\src\Kito.App\bin\$(Configuration)\net10.0-windows\Kito.exe" />
+    <AssemblyMetadata Include="KitoExe" Value="$(KitoExe)" />
   </ItemGroup>
 
 </Project>
