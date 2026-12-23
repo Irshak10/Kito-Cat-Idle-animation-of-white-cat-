@@ -1,0 +1,13 @@
+# Build output
+bin/
+obj/
+artifacts/
+TestResults/
+
+# Editors
+.vs/
+*.user
+
+# Reference photos of Kito are private
+assets/photos/*
+!assets/photos/.gitkeep

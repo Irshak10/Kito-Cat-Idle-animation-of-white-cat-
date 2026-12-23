@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Kito.App/Kito.App.csproj" />
+    <Project Path="src/Kito.Core/Kito.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Kito.Core.Tests/Kito.Core.Tests.csproj" />
+    <Project Path="tests/Kito.Performance/Kito.Performance.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,9 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="Fur" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="FurShading" Color="#E8EAF0" />
+    <SolidColorBrush x:Key="Outline" Color="#5B6070" />
+    <SolidColorBrush x:Key="Pink" Color="#F5B5B8" />
+    <SolidColorBrush x:Key="Eyes" Color="#B9C25A" />
+    <SolidColorBrush x:Key="Dark" Color="#2B2D38" />
+</ResourceDictionary>

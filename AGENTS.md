@@ -1,0 +1,174 @@
+# Cat Project
+
+A lightweight Windows desktop pet: Kito, the user's real white cat, lives on the screen and reacts to what is happening. Kito is female (she/her).
+
+## Business Requirements
+
+### Kito on screen
+- Kito appears as a cute 2D cartoon cat with no window frame or background.
+- She walks along the top edge of the taskbar, stopping at random to sit, look around or groom.
+- The user can drag her anywhere. When released, she falls back to the taskbar and continues.
+- She never steals keyboard focus, and clicks on the transparent area around her reach the app underneath.
+
+### Situations and animations
+
+| Situation | Trigger | Animation |
+|---|---|---|
+| Idle | Nothing else is happening | Sit, breathe, blink, flick tail, groom |
+| Walk | Random interval | Walk left or right, turn at screen edges |
+| Petted | Click on Kito | Happy face, purr, small hearts |
+| Dragged | Mouse drag | Dangles, then falls and lands |
+| Curious | Cursor moves near her | Eyes and head follow the cursor |
+| Chase | Cursor moves quickly near her (occasional) | Crouch, then run after it along the taskbar |
+| Typing | User types continuously for a few seconds | Taps her paws along with the typing |
+| Sleep | No user input for 20 minutes, or night time (23:00-07:00) | Yawn, curl up, sleep with "Zzz" |
+| Welcome back | Input returns after 20+ minutes away | Wakes, stretches, greets the user |
+| Hungry | Fullness is low | Sits by an empty bowl and meows (speech bubble) |
+| Eat | User chooses Feed | Eats from the bowl |
+| Play | User chooses Play | Plays with a yarn ball |
+| Reminder | Break or water reminder is due | Holds up a speech bubble with the message |
+
+When several triggers apply, the higher one wins: Dragged > Petted > Eat / Play > Reminder > Welcome back > Sleep > Hungry > Typing > Chase > Curious > Walk > Idle.
+
+At night, she wakes when the user interacts with her and goes back to sleep after 1 minute without interaction. Reminders still work at night.
+
+### Care and reminders
+- Kito has two needs, fullness and happiness, which fall slowly over several hours. Feeding and playing restore them.
+- Care is gentle: she never gets ill, dies or punishes the user. Needs do not fall while the app is closed.
+- Reminders: take a break (default every 60 minutes) and drink water (default every 90 minutes). Each can be switched on separately; both are off by default.
+- A reminder stays until dismissed by a click, or for 30 seconds.
+
+### Controls and settings
+- Right-clicking Kito or the tray icon opens the same menu: Feed, Play, Always on top, Hide / Show Kito, Settings, Exit.
+- **Always on top** is an option, on by default. It keeps Kito above all other normal windows.
+- Settings: always on top, size (small / medium / large), start with Windows (off by default), night hours, reminder switches and intervals, hide during full-screen apps (on by default).
+- Settings, needs and position survive a restart.
+- Only one copy of the app runs at a time.
+
+### Delivery
+- The final product is a single installer, `KitoSetup.exe`, that works on a clean Windows PC with no other downloads and no administrator rights. It adds a Start menu shortcut and an uninstaller.
+
+### Lightweight
+- The app must not noticeably load the system. The performance budgets below are release requirements, not suggestions.
+
+### Privacy
+- The app works fully offline: no network access, accounts or telemetry.
+- For typing, it records only that a key was pressed and when. It must never read, store or log which key.
+
+### Out of scope for the first version
+- Sounds, multiple cats, climbing on app windows, reactions to battery or CPU, moving between monitors by herself (she stays on the primary monitor unless dragged), macOS / Linux, auto-update, AI chat.
+
+## Technical Details
+
+### Stack
+- C# on .NET 10 (LTS) with WPF, for Windows 10 22H2 and Windows 11, x64. Do not target .NET 8: its support ended in November 2026.
+- Tests: xUnit.
+- Installer: Inno Setup, per-user install, wrapping a self-contained publish. WPF does not support trimming, so do not enable it.
+- Prefer built-in .NET and Win32 APIs. Add a NuGet package only when it clearly saves significant work.
+
+### Development machine
+- Installed: .NET 10 SDK, pinned in `global.json`, and Inno Setup 6 (`%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe`).
+- The project path contains spaces, `&` and Cyrillic letters. Always quote paths in scripts, and prefer PowerShell to `.bat` files.
+
+### Structure
+
+```
+src/Kito.Core/          Behaviour, needs, reminders, settings. No WPF or Win32.
+src/Kito.App/           WPF windows, Kito's artwork and animations, tray icon, Win32 calls.
+tests/Kito.Core.Tests/  Unit tests.
+tests/Kito.Performance/ Performance tests against the Release build.
+installer/              Inno Setup script.
+assets/photos/          Reference photos of Kito, supplied by the user. Not shipped.
+```
+
+### Key design decisions
+- **Behaviour:** one state machine in `Kito.Core` receives inputs (time, cursor, typing activity, idle time, user actions) and outputs the current state. Time and randomness are injected so tests are repeatable.
+- **Artwork:** Kito is a vector puppet in XAML with separate head, eyes, ears, body, legs and tail. States animate these parts; there are no image sequences.
+- **Window:** a small transparent, borderless window just large enough for Kito and her bubble. Move this window; never use a full-screen transparent overlay, which is expensive to draw. Use `WS_EX_NOACTIVATE` and `WS_EX_TOOLWINDOW` so she takes no focus and stays out of Alt+Tab.
+- **Always on top:** WPF `Topmost`. It cannot cover exclusive full-screen games; that is accepted.
+- **Typing detection:** Raw Input in the background, discarding the key code immediately. Do not use a global keyboard hook, because it can delay input for the whole system.
+- **Idle time:** `GetLastInputInfo`.
+- **Cursor:** poll `GetCursorPos` at no more than 10 times per second, and stop while she sleeps or is hidden.
+- **Screen layout:** handle display scaling, a taskbar that moves or auto-hides, and monitors being connected or removed. Kito must never be stranded off-screen.
+- **Storage:** one JSON file at `%LOCALAPPDATA%\Kito\settings.json`. If it is missing or damaged, start with defaults.
+- **Start with Windows:** the current user's `Run` registry key, removed on uninstall.
+
+### Performance budgets
+
+Measured on the Release build, after a 30-second warm-up, over 60 seconds per scenario. CPU is a percentage of total capacity across all cores. These are starting targets: if a real measurement shows one is unrealistic, show the user the numbers and ask before changing it.
+
+| Measure | Budget |
+|---|---|
+| CPU, sleeping or hidden | 0.5% average or less |
+| CPU, idle on screen | 1% average or less |
+| CPU, walking or playing | 3% average or less |
+| Memory (private working set) | 150 MB or less |
+| Memory growth over a 1-hour run | 10 MB or less |
+| Animation rate | Capped at 30 fps |
+| Start to visible | 3 seconds or less |
+| Installer size | 100 MB or less |
+
+- `Kito.Performance` launches the real app, holds it in each scenario through a test-only `--scenario <name>` argument, samples the process, prints a results table and fails if a budget is exceeded.
+- The 1-hour memory test runs separately, before a release.
+- Also check GPU use in Task Manager before a release and record it with the results.
+
+## Color Scheme
+
+Kito's colors are taken from her photos: pure white fur without markings, yellow-green eyes, pink nose and ears.
+
+| Use | Color |
+|---|---|
+| Fur | `#FFFFFF` |
+| Fur shading | `#E8EAF0` |
+| Outline | `#5B6070` |
+| Inner ears, nose, paw pads | `#F5B5B8` |
+| Eyes | `#B9C25A` |
+| Pupils, main text | `#2B2D38` |
+| Accent: hearts, buttons, yarn | `#E8788A` |
+| Bubble and settings background | `#FFF9F5` |
+
+- White fur disappears on light backgrounds, so Kito always has the outline. Check her on white, black and photo wallpapers.
+- Define colors once in a shared resource dictionary and never repeat hex values elsewhere.
+
+## Strategy
+
+Work through the phases in order. At the end of each one, run the tests, show the user the result, and wait for approval before continuing.
+
+1. **Setup.** Install the tools, create the solution and a `.gitignore`.
+   *Done when:* the solution builds and an empty test run passes.
+2. **Kito on screen.** Simple placeholder cat, transparent window, dragging, always on top, tray menu, single copy.
+   *Done when:* she sits on the taskbar, never takes focus, and the always-on-top option works.
+3. **Performance tests.** Build the test project now, so every later phase is measured.
+   *Done when:* it reports all short-run measures and phase 2 is within budget.
+4. **Behaviour.** State machine, walking, mouse, typing and inactivity reactions, using the placeholder art.
+   *Done when:* every trigger and priority rule has a unit test and works on screen.
+5. **Real Kito.** Needs the user's photos. Draw the final character, get the user's approval on a still picture, then build all animations.
+   *Done when:* the user agrees it looks like Kito and every animation in the table is present.
+6. **Care, reminders and settings.** Needs, feeding, playing, reminders, settings window, saved data.
+   *Done when:* everything survives a restart and is unit tested where it is logic.
+7. **Installer and release check.** Build `KitoSetup.exe`; run every performance test, including the 1-hour run.
+   *Done when:* install, run and uninstall work on a clean Windows account and all budgets pass.
+
+If photos are not available when phase 5 starts, do phase 6 first.
+
+### Needed from the user
+- Photos of Kito: received (`assets/photos/`). They are private: never commit them, because the repository is public.
+- Anything special about her: favorite toy, funny habits. Her photos show a black and orange harness; ask whether to draw it.
+
+### Known limitation
+- The app will be shared with other people, but the installer will not be code-signed (user decision). Windows SmartScreen may show a warning; explain in `README.md` how to continue past it.
+
+## Coding standards
+
+- Keep it simple. Build only what this document asks for; no speculative features or abstractions.
+- Use current, stable APIs and idiomatic C#. Enable nullable reference types and treat warnings as errors.
+- Keep behaviour in `Kito.Core` and testable; keep `Kito.App` thin. Put all Win32 calls in one place.
+- Small classes and methods with clear names. Comment only to explain why, not what.
+- Handle errors where they can really happen (files, registry, Win32). Do not hide exceptions with empty `catch` blocks.
+- Performance: no busy loops, stop timers and animations that are not visible, unsubscribe from events, and avoid allocations in per-frame code.
+- Write unit tests for every behaviour rule. Run unit tests after each change and performance tests at the end of each phase.
+- When fixing a bug, find and prove the root cause first, then fix it. Do not guess.
+- All UI text, code and documentation are in English. No emojis in code or documentation.
+- Keep `README.md` short: what it is, how to build, test and create the installer.
+- Repository: https://github.com/Irshak10/Kito-Cat (public). Commit or push only when the user asks.
+- Ask before adding a dependency or changing a requirement in this document.

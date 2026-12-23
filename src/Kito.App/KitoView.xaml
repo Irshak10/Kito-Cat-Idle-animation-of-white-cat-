@@ -1,0 +1,43 @@
+<UserControl x:Class="Kito.App.KitoView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <Style TargetType="Path">
+            <Setter Property="Stroke" Value="{StaticResource Outline}" />
+            <Setter Property="StrokeThickness" Value="2.5" />
+            <Setter Property="StrokeLineJoin" Value="Round" />
+            <Setter Property="StrokeStartLineCap" Value="Round" />
+            <Setter Property="StrokeEndLineCap" Value="Round" />
+        </Style>
+    </UserControl.Resources>
+    <Viewbox>
+        <Canvas Width="160" Height="160">
+            <Canvas x:Name="Tail">
+                <Path StrokeThickness="21" Data="M104,145 C138,150 148,128 138,106" />
+                <Path StrokeThickness="16" Stroke="{StaticResource Fur}" Data="M104,145 C138,150 148,128 138,106" />
+            </Canvas>
+            <Canvas x:Name="Body">
+                <Path Fill="{StaticResource Fur}" Data="M54,158 C30,158 36,112 58,92 L102,92 C124,112 130,158 106,158 Z" />
+                <Path Stroke="{StaticResource FurShading}" StrokeThickness="4" Data="M58,112 Q80,124 102,112" />
+                <Path Fill="{StaticResource Fur}" Data="M56,151 A12,9 0 0 1 80,151 Q80,158 73,158 H63 Q56,158 56,151 Z" />
+                <Path Fill="{StaticResource Fur}" Data="M80,151 A12,9 0 0 1 104,151 Q104,158 97,158 H87 Q80,158 80,151 Z" />
+            </Canvas>
+            <Canvas x:Name="Head">
+                <Path Fill="{StaticResource Fur}" Data="M36,52 L33,10 Q54,14 70,32 Z" />
+                <Path Fill="{StaticResource Fur}" Data="M124,52 L127,10 Q106,14 90,32 Z" />
+                <Path Fill="{StaticResource Pink}" StrokeThickness="0" Data="M42,42 L39,18 Q51,21 60,32 Z" />
+                <Path Fill="{StaticResource Pink}" StrokeThickness="0" Data="M118,42 L121,18 Q109,21 100,32 Z" />
+                <Path Fill="{StaticResource Fur}" Data="M80,28 C108,28 128,44 128,67 C128,90 106,102 80,102 C54,102 32,90 32,67 C32,44 52,28 80,28 Z" />
+                <Path Fill="{StaticResource Eyes}" Data="M49,66 A10,11 0 1 1 69,66 A10,11 0 1 1 49,66 Z" />
+                <Path Fill="{StaticResource Eyes}" Data="M91,66 A10,11 0 1 1 111,66 A10,11 0 1 1 91,66 Z" />
+                <Path Fill="{StaticResource Dark}" StrokeThickness="0" Data="M54,66 A5,8 0 1 1 64,66 A5,8 0 1 1 54,66 Z" />
+                <Path Fill="{StaticResource Dark}" StrokeThickness="0" Data="M96,66 A5,8 0 1 1 106,66 A5,8 0 1 1 96,66 Z" />
+                <Path Fill="{StaticResource Fur}" StrokeThickness="0" Data="M59.5,61.5 A2.5,2.5 0 1 1 64.5,61.5 A2.5,2.5 0 1 1 59.5,61.5 Z" />
+                <Path Fill="{StaticResource Fur}" StrokeThickness="0" Data="M101.5,61.5 A2.5,2.5 0 1 1 106.5,61.5 A2.5,2.5 0 1 1 101.5,61.5 Z" />
+                <Path StrokeThickness="2" Data="M71,87 Q76,91 80,84 Q84,91 89,87" />
+                <Path Fill="{StaticResource Pink}" StrokeThickness="1.5" Data="M75,78 Q80,76 85,78 Q84,83 80,84 Q76,83 75,78 Z" />
+                <Path StrokeThickness="1.2" Data="M44,80 L24,77 M44,85 L26,88 M116,80 L136,77 M116,85 L134,88" />
+            </Canvas>
+        </Canvas>
+    </Viewbox>
+</UserControl>
