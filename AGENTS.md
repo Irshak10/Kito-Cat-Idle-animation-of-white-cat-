@@ -2,10 +2,22 @@
 
 A lightweight Windows desktop pet: Kito, the user's real white cat, lives on the screen and reacts to what is happening. Kito is female (she/her).
 
+## Status
+
+Updated 2026-12-23. Version 1.0.0; repository: https://github.com/Irshak10/Kito-Cat.
+
+- Phases 1-6 are done. Phase 7 is done except for the open checks below.
+- `KitoSetup.exe` is built locally into `artifacts/`, which is not in the repository. No GitHub release has been published yet.
+
+Open checks before sharing version 1.0:
+- The 1-hour memory test has not been completed. Run it only when the user agrees: Kito rolls on screen for over an hour and must not be closed.
+- Installing on a clean PC or Windows account. So far it was tested only on the development PC, where the installed app used no files from the installed .NET.
+- Real use of: full-screen apps, chasing the cursor, falling asleep after 20 minutes and the greeting, display scaling other than 100%, a second monitor, a taskbar that hides or moves, a photo wallpaper, and signing out of Windows. These are covered only by unit tests, simulation or code review.
+
 ## Business Requirements
 
 ### Kito on screen
-- Kito appears as a cute pixel art cat with no window frame or background. Her default size is 80 x 80 (at 100% display scaling).
+- Kito appears as a cute pixel art cat with no window frame or background. At 100% display scaling she is 40 (small), 80 (medium, default) or 120 (large) pixels wide and high.
 - She walks along the top edge of the taskbar, stopping at random to sit, look around or groom.
 - The user can drag her anywhere. When released, she falls back to the taskbar and continues.
 - She never steals keyboard focus, and clicks on the transparent area around her reach the app underneath.
@@ -18,12 +30,12 @@ A lightweight Windows desktop pet: Kito, the user's real white cat, lives on the
 | Groom | Random, now and then while idle | Licks her paw and wipes it over her cheek, eye and ear |
 | Walk | Random interval | Walk left or right, turn at screen edges |
 | Roll | Random, now and then while idle | Her signature habit: lies down on a small patch of sand and rolls from side to side, scratching her sides |
-| Petted | Click on Kito | Happy face, purr, small hearts |
+| Petted | Click on Kito | Happy face, purring (a tiny tremble, no sound), small hearts |
 | Dragged | Mouse drag | Dangles, then falls and lands |
 | Curious | Cursor moves near her | Eyes and head follow the cursor |
 | Chase | Cursor moves quickly near her (at most once every 30-90 seconds) | Crouch, then run after it along the taskbar |
 | Typing | User types continuously for a few seconds | Taps her paws along with the typing |
-| Sleep | No user input for 20 minutes, or night time (23:00-07:00) | Yawn, curl up, sleep with "Zzz" |
+| Sleep | No user input for 20 minutes, or night time (23:00-07:00 by default) | Yawn, curl up, sleep with "Zzz" |
 | Welcome back | Input returns after 20+ minutes away | Wakes, stretches, greets the user |
 | Hungry | Fullness is below 25%: 15 seconds of begging every 5 minutes, normal life in between | Sits by an empty bowl and meows (speech bubble) |
 | Eat | User chooses Feed | Eats from the bowl |
@@ -37,19 +49,22 @@ At night, she wakes when the user interacts with her and goes back to sleep afte
 ### Care and reminders
 - Kito has two needs, fullness and happiness, which fall slowly: fullness over 6 hours, happiness over 8. Feeding and playing restore them. The menu shows both as percentages.
 - Care is gentle: she never gets ill, dies or punishes the user. Needs do not fall while the app is closed or she is hidden.
+- Clicking Feed or Play always works, even when she is not hungry or bored. Low happiness is only shown in the menu.
 - Reminders: take a break (default every 60 minutes) and drink water (default every 90 minutes). Each can be switched on separately; both are off by default.
 - A reminder stays until dismissed by a click, or for 30 seconds.
 - Reminders wait while the user is away for 5 minutes or more, and being away counts as a break.
+- Time while she is hidden, also during full-screen apps, counts as being away, because she notices nothing then.
 
 ### Controls and settings
 - Right-clicking Kito or the tray icon opens the same menu: Feed, Play, Always on top, Hide / Show Kito, Settings, Exit.
 - **Always on top** is an option, on by default. It keeps Kito above all other normal windows.
 - Settings: always on top, size (small / medium / large), start with Windows (off by default), night hours, reminder switches and intervals, hide during full-screen apps (on by default).
 - Settings, needs and position survive a restart.
-- Only one copy of the app runs at a time.
+- Only one copy of the app runs at a time. Performance tests are the exception.
 
 ### Delivery
 - The final product is a single installer, `KitoSetup.exe`, that works on a clean Windows PC with no other downloads and no administrator rights. It adds a Start menu shortcut and an uninstaller.
+- Installing a newer version keeps the settings. Uninstalling removes everything, including saved data. Setup asks the user to exit Kito first if she is running.
 
 ### Lightweight
 - The app must not noticeably load the system. The performance budgets below are release requirements, not suggestions.
@@ -80,7 +95,7 @@ src/Kito.Core/          Behaviour, needs, reminders, settings. No WPF or Win32.
 src/Kito.App/           WPF windows, Kito's artwork and animations, tray icon, Win32 calls.
 tests/Kito.Core.Tests/  Unit tests.
 tests/Kito.Performance/ Performance tests against the Release build.
-installer/              Inno Setup script.
+installer/              Inno Setup script, and build.ps1, which builds everything into artifacts/KitoSetup.exe.
 tools/                  Script that draws the sprites. Needs Node.js, only for changing the artwork.
 assets/photos/          Reference photos of Kito, supplied by the user. Not shipped.
 ```
@@ -89,13 +104,13 @@ assets/photos/          Reference photos of Kito, supplied by the user. Not ship
 - **Behaviour:** one state machine in `Kito.Core` receives inputs (time, cursor, typing activity, idle time, user actions) and outputs the current state. Time and randomness are injected so tests are repeatable.
 - **Artwork:** pixel art on a 40 x 40 grid, shown at 2x with nearest-neighbor scaling (user decision: smooth pixel art, not vector or 3D). Text files in `src/Kito.App/Sprites/` hold the frames; they are generated by `node tools/draw-sprites.js`, so change the script, not the text files. They use one character per pixel; `Sprite.cs` lists the characters. Pixels must stay sharp and even: every size option and display scaling must use a whole number of screen pixels per sprite pixel.
 - **Lifelike movement:** when she sits, tail, body and head are separate layers with independent, irregular timing (`SittingAnimator`). Other actions, such as rolling, use full-body frames. Animation runs at 10 frames per second and stops while she is hidden. Every new action must move smoothly, without skipping frames.
-- **Window:** a small transparent, borderless window just large enough for Kito. Her speech bubble is a second small window above her, shown only when she speaks. Move this window; never use a full-screen transparent overlay, which is expensive to draw. Use `WS_EX_NOACTIVATE` and `WS_EX_TOOLWINDOW` so she takes no focus and stays out of Alt+Tab.
+- **Window:** a small transparent, borderless window just large enough for Kito. Her speech bubble is a second small window above her, shown only when she speaks. To move Kito, move her window; never use a full-screen transparent overlay, which is expensive to draw. Use `WS_EX_NOACTIVATE` and `WS_EX_TOOLWINDOW` so she takes no focus and stays out of Alt+Tab.
 - **Always on top:** WPF `Topmost`. It cannot cover exclusive full-screen games; that is accepted.
 - **Typing detection:** Raw Input in the background. Only the arrival of a key event is counted; its details, including the key, are never requested from Windows. Do not use a global keyboard hook, because it can delay input for the whole system.
 - **Idle time:** `GetLastInputInfo`.
 - **Cursor:** poll `GetCursorPos` at no more than 10 times per second, and stop while she sleeps or is hidden.
 - **Screen layout:** handle display scaling, a taskbar that moves or auto-hides, and monitors being connected or removed. Kito must never be stranded off-screen.
-- **Storage:** one JSON file at `%LOCALAPPDATA%\Kito\settings.json`. If it is missing or damaged, start with defaults. It is saved after every change, every 5 minutes and on exit.
+- **Storage:** one JSON file at `%LOCALAPPDATA%\Kito\settings.json`. If it is missing or damaged, start with defaults. It is saved after a settings change, feeding or playing, every 5 minutes and on exit.
 - **Start with Windows:** the current user's `Run` registry key, removed on uninstall. Windows holds this choice, so it is not in `settings.json`.
 - **Full-screen apps:** `SHQueryUserNotificationState`, checked every 2 seconds.
 
@@ -116,9 +131,23 @@ Measured on the Release build, after a 30-second warm-up, over 60 seconds per sc
 
 - `Kito.Performance` starts one copy of the real app per scenario through the test-only `--scenario <name>` argument, measures them side by side, prints a results table and fails if a budget is exceeded. Commands are in `README.md`.
 - Current scenarios: `hidden`, `sleep`, `idle`, `roll`, `walk`, `play`. When a phase adds a new kind of movement or activity, add its scenario and budget.
-- Animation rate is limited in code (10 frames per second for sprites, 30 for falling), not measured. Installer size is checked in phase 7.
-- The 1-hour memory test runs separately, before a release.
-- Also check GPU use in Task Manager before a release and record it with the results.
+- Animation rate is limited in code (10 frames per second for sprites, 30 for falling), not measured. `installer/build.ps1` checks the installer size.
+- The 1-hour memory test runs separately, before a release. It fails at once if Kito is closed.
+- Also check GPU use before a release and record it with the results.
+- Tests that show extra cats on screen: tell the user before starting them.
+
+Results for the packaged version 1.0.0, 2026-12-23:
+
+| Scenario | CPU | Memory | Start |
+|---|---|---|---|
+| hidden | 0.000% | 58 MB | 1.01 s |
+| sleep | 0.015% | 79 MB | 0.75 s |
+| idle | 0.019% | 81 MB | 0.45 s |
+| roll | 0.019% | 81 MB | 0.48 s |
+| walk | 0.174% | 96 MB | 0.46 s |
+| play | 0.037% | 84 MB | 0.49 s |
+
+Installer: 49.2 MB. GPU while rolling: 0% (below what Windows reports). Memory growth over 1 hour: not measured yet.
 
 ## Color Scheme
 
@@ -180,6 +209,7 @@ Work through the phases in order. At the end of each one, run the tests, show th
 - Write unit tests for every behaviour rule. Run unit tests after each change and performance tests at the end of each phase.
 - When fixing a bug, find and prove the root cause first, then fix it. Do not guess.
 - All UI text, code and documentation are in English. No emojis in code or documentation.
-- Keep `README.md` short: what it is, how to build, test and create the installer.
-- Repository: https://github.com/Irshak10/Kito-Cat (public). Commit or push only when the user asks.
+- Keep `README.md` short: what it is, how to install it, and how to build, test and create the installer.
+- Keep the Status section and the performance results in this document up to date.
+- The repository is public: before each commit, check that it contains no photos, email addresses or local user paths. Commit or push only when the user asks.
 - Ask before adding a dependency or changing a requirement in this document.

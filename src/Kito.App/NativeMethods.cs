@@ -50,15 +50,15 @@ internal static class NativeMethods
         return TimeSpan.FromMilliseconds(unchecked((uint)Environment.TickCount - info.Time));
     }
 
-    /// <summary>True while a full-screen application, game or presentation is running.</summary>
+    /// <summary>True while a full-screen application, game or presentation is running. False if Windows cannot tell.</summary>
     public static bool IsFullScreenAppActive()
     {
         const int fullScreenApp = 2;
         const int fullScreenGame = 3;
         const int presentation = 4;
 
-        Marshal.ThrowExceptionForHR(SHQueryUserNotificationState(out var state));
-        return state is fullScreenApp or fullScreenGame or presentation;
+        return SHQueryUserNotificationState(out var state) == 0
+            && state is fullScreenApp or fullScreenGame or presentation;
     }
 
     /// <summary>The cursor in physical pixels, or null while it is unavailable, such as on the lock screen.</summary>

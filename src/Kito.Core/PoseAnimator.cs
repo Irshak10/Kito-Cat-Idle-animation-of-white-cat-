@@ -68,7 +68,8 @@ internal sealed class PoseAnimator(Random random)
         KitoState.WelcomeBack => scene.Tick < StretchSequence.Length
             ? Show(Clip.Stretch, StretchSequence[scene.Tick])
             : BeHappy(scene.Tick - StretchSequence.Length),
-        KitoState.Petted => BeHappy(scene.Tick),
+        // Purring: a quick, tiny tremble.
+        KitoState.Petted => BeHappy(scene.Tick) with { HeadDrop = scene.Tick % 2 },
         KitoState.Dragged => scene.Surroundings.IsHeld || scene.Surroundings.IsFalling
             ? Sitting with { Tail = null, Head = HeadFrame.Surprised, Body = Swing[scene.Tick / 2 % Swing.Length] }
             : Sitting with { Head = HeadFrame.HalfClosed, HeadDrop = 3 },

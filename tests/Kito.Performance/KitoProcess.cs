@@ -73,6 +73,16 @@ internal sealed class KitoProcess : IDisposable
         return new KitoProcess(process, clock.Elapsed);
     }
 
+    /// <summary>Lets Kito run for a while. Fails at once if she closes, instead of at the end.</summary>
+    public async Task KeepRunningAsync(TimeSpan duration)
+    {
+        var exit = _process.WaitForExitAsync();
+        if (await Task.WhenAny(exit, Task.Delay(duration)) == exit)
+        {
+            throw new InvalidOperationException($"Kito was closed during the test (exit code {_process.ExitCode}).");
+        }
+    }
+
     public void Dispose() => Stop(_process);
 
     private static void Stop(Process process)

@@ -213,6 +213,7 @@ public class BehaviourTests
         Assert.Equal(KitoState.Petted, step.State);
         Assert.Equal(HeadFrame.Happy, step.Pose.Head);
         Assert.NotNull(step.Pose.Hearts);
+        Assert.NotEqual(step.Pose.HeadDrop, _world.Tick().Pose.HeadDrop);
         Assert.Equal(KitoState.Idle, _world.Run(3)[^1].State);
     }
 

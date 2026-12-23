@@ -11,9 +11,9 @@ public class LongRunTests(ITestOutputHelper output)
     public async Task MemoryDoesNotGrow()
     {
         using var kito = await KitoProcess.StartAsync("roll");
-        await Task.Delay(WarmUp);
+        await kito.KeepRunningAsync(WarmUp);
         var before = await AverageMemoryAsync(kito);
-        await Task.Delay(Duration);
+        await kito.KeepRunningAsync(Duration);
         var after = await AverageMemoryAsync(kito);
 
         output.WriteLine(FormattableString.Invariant($"Memory: {before:F1} MB at the start, {after:F1} MB after one hour"));
